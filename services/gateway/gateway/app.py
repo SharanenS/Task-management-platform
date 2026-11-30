@@ -17,6 +17,7 @@ from taskspace_security.settings import SecuritySettings
 from taskspace_security.tokens import TokenVerifier
 
 from .calendar_schema import CalendarMutation, CalendarQuery
+from .extension_schema import ExtensionMutation, ExtensionQuery
 from .organization_schema import OrganizationMutation, OrganizationQuery
 from .owner_schema import OwnerMutation, OwnerQuery
 from .project_schema import ProjectMutation, ProjectQuery
@@ -131,6 +132,7 @@ class Query(
     TaskQuery,
     ScheduleQuery,
     CompletionQuery,
+    ExtensionQuery,
 ):
     @strawberry.field
     def viewer(self, info: Info[ActorContext, None]) -> Viewer:
@@ -172,6 +174,7 @@ class Mutation(
     TaskMutation,
     ScheduleMutation,
     CompletionMutation,
+    ExtensionMutation,
 ):
     @strawberry.mutation
     async def create_account(
@@ -278,7 +281,22 @@ def create_app(settings=None, verifier=None, transport=None):
                 return Viewer(**value)
             except HTTPException:
                 raise
-            except Exception:
+            except Exception as error:
+                category = (
+                    "timeout"
+                    if isinstance(error, httpx.TimeoutException)
+                    else "transport"
+                    if isinstance(error, httpx.RequestError)
+                    else "status"
+                    if isinstance(error, httpx.HTTPStatusError)
+                    else "contract"
+                )
+                status = (
+                    error.response.status_code if isinstance(error, httpx.HTTPStatusError) else None
+                )
+                logging.getLogger("gateway").warning(
+                    "actor_lookup_unavailable category=%s status=%s", category, status
+                )
                 raise HTTPException(503, "Service unavailable") from None
 
         viewer = await read_actor("/internal/actor")
@@ -402,7 +420,8 @@ def create_app(settings=None, verifier=None, transport=None):
                     headers = {"Authorization": authorization, "X-Service-Key": key}
                     if command == "workspace":
                         response = await client.get(
-                            origin.rstrip("/") + "/internal/admin/calendar", headers=headers
+                            origin.rstrip("/") + "/internal/admin/calendar",
+                            headers=headers,
                         )
                     else:
                         response = await client.post(
@@ -507,7 +526,19 @@ def create_app(settings=None, verifier=None, transport=None):
                     timeout=20, transport=transport, follow_redirects=False
                 ) as client:
                     headers = {"Authorization": authorization, "X-Service-Key": key}
-                    if command in {"review-execute", "review-decide"}:
+                    if command in {
+                        "extension-request",
+                        "extension-assess",
+                        "extension-decide",
+                    }:
+                        response = await client.post(
+                            origin.rstrip("/")
+                            + "/internal/project-extensions/"
+                            + command.removeprefix("extension-"),
+                            json=value,
+                            headers=headers,
+                        )
+                    elif command in {"review-execute", "review-decide"}:
                         response = await client.post(
                             origin.rstrip("/")
                             + "/internal/project-reviews/"
@@ -529,7 +560,12 @@ def create_app(settings=None, verifier=None, transport=None):
                             json=value,
                             headers=headers,
                         )
-                    elif command in {"tasks", "task-candidates", "reviews"}:
+                    elif command in {
+                        "tasks",
+                        "task-candidates",
+                        "reviews",
+                        "extensions",
+                    }:
                         try:
                             project_id = str(UUID(value["id"]))
                         except (ValueError, TypeError, AttributeError):
@@ -543,7 +579,9 @@ def create_app(settings=None, verifier=None, transport=None):
                         response = await client.get(
                             origin.rstrip("/")
                             + (
-                                "/internal/project-reviews/"
+                                "/internal/project-extensions/"
+                                if command == "extensions"
+                                else "/internal/project-reviews/"
                                 if command == "reviews"
                                 else "/internal/project-tasks/"
                             )
@@ -641,6 +679,20 @@ def create_app(settings=None, verifier=None, transport=None):
                     raise GraphQLError("Access denied", extensions={"code": "FORBIDDEN"})
                 if response.status_code in {400, 404, 409, 422}:
                     reasons = {
+                        "invalid_extension",
+                        "extension_not_found",
+                        "extension_assignment_changed",
+                        "extension_not_actionable",
+                        "stale_extension",
+                        "extension_already_pending",
+                        "extension_request_conflict",
+                        "extension_duration_limit",
+                        "extension_schedule_required",
+                        "extension_assessment_required",
+                        "extension_escalation_required",
+                        "explicit_self_extension_required",
+                        "owner_deadline_decision_required",
+                        "extension_decision_required",
                         "invalid_schedule",
                         "invalid_dependencies",
                         "dependency_cycle",

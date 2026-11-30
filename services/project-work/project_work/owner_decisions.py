@@ -3,7 +3,7 @@
 import json
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import inspect, select
 
 from .calendar import (
     TZDB_VERSION,
@@ -20,6 +20,8 @@ from .memberships import MembershipService, read_actor
 from .models import (
     DeliveryAssessment,
     DeliveryState,
+    ExtensionAssessment,
+    ExtensionRequest,
     OwnerDecision,
     OwnerDecisionPreview,
     OwnerEscalation,
@@ -59,7 +61,8 @@ class OwnerDecisionService:
         revision = session.scalar(
             select(OwnerDecision)
             .where(
-                OwnerDecision.project_id == project.id, OwnerDecision.outcome == "REVISE_DEADLINE"
+                OwnerDecision.project_id == project.id,
+                OwnerDecision.outcome == "REVISE_DEADLINE",
             )
             .order_by(OwnerDecision.project_version.desc())
             .limit(1)
@@ -111,18 +114,27 @@ class OwnerDecisionService:
             raise ProjectError("invalid_owner_request", 400)
         with self.sessions() as session:
             _, project = self.project(session, authority, project_id)
+            latest_query = select(DeliveryAssessment).where(
+                DeliveryAssessment.project_id == project.id
+            )
+            # Historical migration states precede extension tables. They cannot contain proposals.
+            # Current application readiness independently requires the full schema.
+            if inspect(session.connection()).has_table(ExtensionAssessment.__tablename__):
+                latest_query = latest_query.where(
+                    DeliveryAssessment.id.not_in(select(ExtensionAssessment.delivery_assessment_id))
+                )
             latest = session.scalar(
-                select(DeliveryAssessment)
-                .where(DeliveryAssessment.project_id == project.id)
-                .order_by(DeliveryAssessment.created_at.desc(), DeliveryAssessment.id)
-                .limit(1)
+                latest_query.order_by(
+                    DeliveryAssessment.created_at.desc(), DeliveryAssessment.id
+                ).limit(1)
             )
             assessment, current = self.assessment(session, project, latest.id if latest else None)
             deadline = self.current_deadline(session, project)
             escalation_rows = session.scalars(
                 select(OwnerEscalation)
                 .where(
-                    OwnerEscalation.project_id == project.id, OwnerEscalation.status == "PENDING"
+                    OwnerEscalation.project_id == project.id,
+                    OwnerEscalation.status == "PENDING",
                 )
                 .order_by(OwnerEscalation.created_at, OwnerEscalation.id)
                 .offset(page * 25)
@@ -238,7 +250,8 @@ class OwnerDecisionService:
                 deadline_at=due,
                 deadline_local=due.astimezone(timezone_rules(config["timezone"])).isoformat(),
                 expires_at=min(
-                    clock_value(assessment.valid_until), self.now() + timedelta(minutes=10)
+                    clock_value(assessment.valid_until),
+                    self.now() + timedelta(minutes=10),
                 ),
             )
             session.add(row)
@@ -256,6 +269,19 @@ class OwnerDecisionService:
 
     def decide(self, authority, value):
         with self.sessions() as session, session.begin():
+            if (
+                value.get("escalation_id")
+                and value.get("project_id")
+                and inspect(session.connection()).has_table(ExtensionRequest.__tablename__)
+            ):
+                _, project = self.project(session, authority, value["project_id"])
+                escalation = session.get(OwnerEscalation, value["escalation_id"])
+                if (
+                    escalation
+                    and escalation.project_id == project.id
+                    and session.get(ExtensionRequest, escalation.source_request_id)
+                ):
+                    raise ProjectError("extension_decision_required")
             return self.decide_in_transaction(session, authority, value)
 
     def decide_in_transaction(self, session, authority, value):

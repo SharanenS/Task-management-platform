@@ -25,6 +25,16 @@ type AdminWorkspace {
   viewer: Viewer!
 }
 
+input AssessExtensionInput {
+  projectId: ID!
+  extensionId: ID!
+  projectVersion: Int!
+  version: Int!
+  reason: String!
+  affectedTeam: String!
+  confirm: Boolean!
+}
+
 type AvailableAccount {
   id: ID!
   companyRole: String!
@@ -249,6 +259,20 @@ input CreateProjectInput {
   confirm: Boolean!
 }
 
+input DecideExtensionInput {
+  projectId: ID!
+  extensionId: ID!
+  assessmentId: ID!
+  projectVersion: Int!
+  version: Int!
+  requestId: ID!
+  outcome: String!
+  reason: String!
+  selfConfirm: Boolean!
+  ownerPreviewId: ID
+  confirm: Boolean!
+}
+
 type EmployeeChoice {
   id: ID!
   displayName: String!
@@ -265,6 +289,47 @@ input ExecuteTaskInput {
   progress: Int!
   blocker: String
   confirm: Boolean!
+}
+
+type ExtensionReceipt {
+  extensionId: ID!
+  version: Int!
+}
+
+type ExtensionRecord {
+  id: ID!
+  taskId: ID!
+  title: String!
+  assigneeName: String!
+  own: Boolean!
+  days: Int!
+  reason: String!
+  status: String!
+  version: Int!
+  createdAt: String!
+  assessmentId: ID
+  assessmentState: String!
+  forecastAt: String
+  impact: String
+  followUp: String!
+  escalationId: ID
+  escalationVersion: Int
+  decisionOutcome: String
+  decisionReason: String
+  decisionActor: String
+  selfApproval: Boolean!
+  fallbackId: ID
+  decidedAt: String
+}
+
+type ExtensionWorkspace {
+  project: ProjectRecord!
+  isLeader: Boolean!
+  canAssess: Boolean!
+  isOwner: Boolean!
+  currentDeadline: String!
+  hasMore: Boolean!
+  requests: [ExtensionRecord!]!
 }
 
 input FollowUpCoordinationInput {
@@ -318,6 +383,9 @@ type Mutation {
   commitTaskSchedule(input: CommitTaskScheduleInput!): ScheduleReceipt!
   executeTask(input: ExecuteTaskInput!): TaskChangeReceipt!
   reviewCompletion(input: ReviewCompletionInput!): TaskChangeReceipt!
+  requestExtension(input: RequestExtensionInput!): ExtensionReceipt!
+  assessExtension(input: AssessExtensionInput!): ExtensionReceipt!
+  decideExtension(input: DecideExtensionInput!): ExtensionReceipt!
   createAccount(input: CreateAccountInput!): AccountCommandResult!
   changeAccount(input: ChangeAccountInput!): AccountCommandResult!
   recoverAccount(input: RecoverAccountInput!): AccountCommandResult!
@@ -569,6 +637,7 @@ type Query {
   taskCandidates(id: ID!, page: Int! = 0): TaskCandidates!
   projectSchedule(id: ID!): ScheduleWorkspace!
   projectReviews(id: ID!, page: Int! = 0): CompletionWorkspace!
+  projectExtensions(id: ID!, page: Int! = 0): ExtensionWorkspace!
   viewer: Viewer!
   adminWorkspace: AdminWorkspace!
   accountAdministration(page: Int! = 0): AccountAdministration!
@@ -602,6 +671,17 @@ input RecordReviewFallbackInput {
 input RecoverAccountInput {
   requestId: ID!
   operationId: ID!
+}
+
+input RequestExtensionInput {
+  projectId: ID!
+  taskId: ID!
+  projectVersion: Int!
+  version: Int!
+  requestId: ID!
+  days: Int!
+  reason: String!
+  confirm: Boolean!
 }
 
 input ReviewCompletionInput {

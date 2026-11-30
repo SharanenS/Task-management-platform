@@ -7,6 +7,16 @@ export type Incremental<T> =
       [P in keyof T]?: P extends " $fragmentName" | "__typename" ? T[P] : never;
     };
 import { TypedDocumentNode as DocumentNode } from "@graphql-typed-document-node/core";
+export type AssessExtensionInput = {
+  affectedTeam: string;
+  confirm: boolean;
+  extensionId: string | number;
+  projectId: string | number;
+  projectVersion: number;
+  reason: string;
+  version: number;
+};
+
 export type CalendarConfigurationInput = {
   exceptions: Array<CalendarExceptionInput>;
   holidays: Array<CalendarHolidayInput>;
@@ -101,6 +111,20 @@ export type CreateProjectInput = {
   confirm: boolean;
   previewId: string | number;
   requestId: string | number;
+};
+
+export type DecideExtensionInput = {
+  assessmentId: string | number;
+  confirm: boolean;
+  extensionId: string | number;
+  outcome: string;
+  ownerPreviewId?: string | number | null | undefined;
+  projectId: string | number;
+  projectVersion: number;
+  reason: string;
+  requestId: string | number;
+  selfConfirm: boolean;
+  version: number;
 };
 
 export type ExecuteTaskInput = {
@@ -198,6 +222,17 @@ export type RecordReviewFallbackInput = {
 export type RecoverAccountInput = {
   operationId: string | number;
   requestId: string | number;
+};
+
+export type RequestExtensionInput = {
+  confirm: boolean;
+  days: number;
+  projectId: string | number;
+  projectVersion: number;
+  reason: string;
+  requestId: string | number;
+  taskId: string | number;
+  version: number;
 };
 
 export type ReviewCompletionInput = {
@@ -835,6 +870,71 @@ export type FollowUpCoordinationMutation = {
       createdAt: string;
     }>;
   };
+};
+
+export type ProjectExtensionsQueryVariables = Exact<{
+  id: string | number;
+  page: number;
+}>;
+
+export type ProjectExtensionsQuery = {
+  projectExtensions: {
+    isLeader: boolean;
+    canAssess: boolean;
+    isOwner: boolean;
+    currentDeadline: string;
+    hasMore: boolean;
+    project: { id: string; name: string; version: number; timezone: string };
+    requests: Array<{
+      id: string;
+      taskId: string;
+      title: string;
+      assigneeName: string;
+      own: boolean;
+      days: number;
+      reason: string;
+      status: string;
+      version: number;
+      createdAt: string;
+      assessmentId: string | null;
+      assessmentState: string;
+      forecastAt: string | null;
+      impact: string | null;
+      followUp: string;
+      escalationId: string | null;
+      escalationVersion: number | null;
+      decisionOutcome: string | null;
+      decisionReason: string | null;
+      decisionActor: string | null;
+      selfApproval: boolean;
+      fallbackId: string | null;
+      decidedAt: string | null;
+    }>;
+  };
+};
+
+export type RequestExtensionMutationVariables = Exact<{
+  input: RequestExtensionInput;
+}>;
+
+export type RequestExtensionMutation = {
+  requestExtension: { extensionId: string; version: number };
+};
+
+export type AssessExtensionMutationVariables = Exact<{
+  input: AssessExtensionInput;
+}>;
+
+export type AssessExtensionMutation = {
+  assessExtension: { extensionId: string; version: number };
+};
+
+export type DecideExtensionMutationVariables = Exact<{
+  input: DecideExtensionInput;
+}>;
+
+export type DecideExtensionMutation = {
+  decideExtension: { extensionId: string; version: number };
 };
 
 export type ProjectMembershipQueryVariables = Exact<{
@@ -4011,6 +4111,350 @@ export const FollowUpCoordinationDocument = {
 } as unknown as DocumentNode<
   FollowUpCoordinationMutation,
   FollowUpCoordinationMutationVariables
+>;
+export const ProjectExtensionsDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "ProjectExtensions" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "id" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "page" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "projectExtensions" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "id" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "id" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "page" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "page" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "project" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      { kind: "Field", name: { kind: "Name", value: "name" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "version" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "timezone" },
+                      },
+                    ],
+                  },
+                },
+                { kind: "Field", name: { kind: "Name", value: "isLeader" } },
+                { kind: "Field", name: { kind: "Name", value: "canAssess" } },
+                { kind: "Field", name: { kind: "Name", value: "isOwner" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "currentDeadline" },
+                },
+                { kind: "Field", name: { kind: "Name", value: "hasMore" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "requests" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "taskId" },
+                      },
+                      { kind: "Field", name: { kind: "Name", value: "title" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "assigneeName" },
+                      },
+                      { kind: "Field", name: { kind: "Name", value: "own" } },
+                      { kind: "Field", name: { kind: "Name", value: "days" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "reason" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "status" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "version" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "createdAt" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "assessmentId" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "assessmentState" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "forecastAt" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "impact" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "followUp" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "escalationId" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "escalationVersion" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "decisionOutcome" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "decisionReason" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "decisionActor" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "selfApproval" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "fallbackId" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "decidedAt" },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  ProjectExtensionsQuery,
+  ProjectExtensionsQueryVariables
+>;
+export const RequestExtensionDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "mutation",
+      name: { kind: "Name", value: "RequestExtension" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "input" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "RequestExtensionInput" },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "requestExtension" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "input" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "input" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "extensionId" } },
+                { kind: "Field", name: { kind: "Name", value: "version" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  RequestExtensionMutation,
+  RequestExtensionMutationVariables
+>;
+export const AssessExtensionDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "mutation",
+      name: { kind: "Name", value: "AssessExtension" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "input" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "AssessExtensionInput" },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "assessExtension" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "input" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "input" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "extensionId" } },
+                { kind: "Field", name: { kind: "Name", value: "version" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  AssessExtensionMutation,
+  AssessExtensionMutationVariables
+>;
+export const DecideExtensionDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "mutation",
+      name: { kind: "Name", value: "DecideExtension" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "input" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "DecideExtensionInput" },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "decideExtension" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "input" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "input" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "extensionId" } },
+                { kind: "Field", name: { kind: "Name", value: "version" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  DecideExtensionMutation,
+  DecideExtensionMutationVariables
 >;
 export const ProjectMembershipDocument = {
   kind: "Document",

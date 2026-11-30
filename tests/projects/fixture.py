@@ -13,6 +13,9 @@ from project_work.models import (
     CoordinationRecord,
     DeliveryAssessment,
     DeliveryState,
+    ExtensionAssessment,
+    ExtensionDecision,
+    ExtensionRequest,
     OwnerDecision,
     OwnerDecisionPreview,
     OwnerEscalation,
@@ -112,7 +115,11 @@ def review_rows(session, project_ids, actors):
     ):
         raise ValueError("Review decision fixture ownership mismatch")
     executions = session.scalars(select(TaskExecution).where(TaskExecution.task_id.in_(ids))).all()
-    return {TaskReviewDecision: decisions, TaskSubmission: submissions, TaskExecution: executions}
+    return {
+        TaskReviewDecision: decisions,
+        TaskSubmission: submissions,
+        TaskExecution: executions,
+    }
 
 
 def schedule_rows(session, project_ids, actors):
@@ -156,19 +163,94 @@ def schedule_rows(session, project_ids, actors):
     }
 
 
+def extension_rows(session, project_ids, actors):
+    data = task_rows(session, project_ids, actors)
+    tasks = {r.id: r for r in data[WorkTask]}
+    assignments = {r.id: r for r in data[TaskAssignment]}
+    requests = session.scalars(
+        select(ExtensionRequest).where(
+            ExtensionRequest.task_id.in_(tasks) | ExtensionRequest.assignee_id.in_(actors)
+        )
+    ).all()
+    if any(
+        r.task_id not in tasks
+        or r.assignee_id not in actors
+        or r.assignment_id not in assignments
+        or assignments[r.assignment_id].task_id != r.task_id
+        or assignments[r.assignment_id].account_id != r.assignee_id
+        for r in requests
+    ):
+        raise ValueError("Extension request fixture ownership mismatch")
+    ids = {r.id: r for r in requests}
+    assessments = session.scalars(
+        select(ExtensionAssessment).where(
+            ExtensionAssessment.extension_id.in_(ids) | ExtensionAssessment.actor_id.in_(actors)
+        )
+    ).all()
+    for r in assessments:
+        delivery = session.get(DeliveryAssessment, r.delivery_assessment_id)
+        if (
+            r.extension_id not in ids
+            or r.actor_id not in actors
+            or not delivery
+            or delivery.project_id != tasks[ids[r.extension_id].task_id].project_id
+        ):
+            raise ValueError("Extension assessment fixture ownership mismatch")
+    a_ids = {r.id: r for r in assessments}
+    decisions = session.scalars(
+        select(ExtensionDecision).where(
+            ExtensionDecision.extension_id.in_(ids)
+            | ExtensionDecision.actor_id.in_(actors)
+            | ExtensionDecision.assessment_id.in_(a_ids)
+        )
+    ).all()
+    for r in decisions:
+        if (
+            r.extension_id not in ids
+            or r.actor_id not in actors
+            or r.assessment_id not in a_ids
+            or a_ids[r.assessment_id].extension_id != r.extension_id
+        ):
+            raise ValueError("Extension decision fixture ownership mismatch")
+        project_id = tasks[ids[r.extension_id].task_id].project_id
+        for model, key in (
+            (ReviewFallback, r.fallback_id),
+            (OwnerDecision, r.owner_decision_id),
+            (ScheduleChange, r.schedule_change_id),
+        ):
+            linked = session.get(model, key) if key else None
+            if key and (
+                not linked or linked.project_id != project_id or linked.actor_id not in actors
+            ):
+                raise ValueError("Extension provenance fixture ownership mismatch")
+    return {
+        ExtensionDecision: decisions,
+        ExtensionAssessment: assessments,
+        ExtensionRequest: requests,
+    }
+
+
 def owner_rows(session, project_ids, actors, run):
     assessments = session.scalars(
         select(DeliveryAssessment).where(DeliveryAssessment.project_id.in_(project_ids))
     ).all()
     scheduled = session.scalars(
         select(ScheduleChange).where(
-            ScheduleChange.project_id.in_(project_ids), ScheduleChange.actor_id.in_(actors)
+            ScheduleChange.project_id.in_(project_ids),
+            ScheduleChange.actor_id.in_(actors),
         )
     ).all()
+    extension_data = extension_rows(session, project_ids, actors)
+    proposed = {r.delivery_assessment_id for r in extension_data[ExtensionAssessment]}
     if any(
         run not in row.summary
+        and row.id not in proposed
         and not (
-            row.summary == "Dependency schedule; capacity is not guaranteed."
+            row.summary
+            in {
+                "Dependency schedule; capacity is not guaranteed.",
+                "Approved extension schedule; capacity is not guaranteed.",
+            }
             and any(
                 c.project_id == row.project_id
                 and c.schedule_version == row.schedule_version
@@ -354,10 +436,12 @@ def main():
         if any(r.record_id not in coordination_ids or r.actor_id not in actors for r in follow_ups):
             raise ValueError("Coordination follow-up ownership mismatch")
         task_data = task_rows(s, project_ids, actors)
+        extension_data = extension_rows(s, project_ids, actors)
         review_data = review_rows(s, project_ids, actors)
         schedule_data = schedule_rows(s, project_ids, actors)
         owner_data = owner_rows(s, project_ids, actors, run)
         result = {
+            "extensionRows": sum(len(rows) for rows in extension_data.values()),
             "scheduleRows": sum(len(rows) for rows in schedule_data.values()),
             "taskRows": sum(len(rows) for rows in task_data.values()),
             "reviewRows": sum(len(rows) for rows in review_data.values()),
@@ -382,13 +466,15 @@ def main():
                 raise ValueError("Foreign owner preview references fixture calendar")
             if s.scalar(
                 select(Project.id).where(
-                    Project.preview_id.in_(preview_ids), Project.creator_id.not_in(actors)
+                    Project.preview_id.in_(preview_ids),
+                    Project.creator_id.not_in(actors),
                 )
             ):
                 raise ValueError("Foreign project references owned preview")
             if s.scalar(
                 select(Project.id).where(
-                    Project.calendar_version_id.in_(version_ids), Project.creator_id.not_in(actors)
+                    Project.calendar_version_id.in_(version_ids),
+                    Project.creator_id.not_in(actors),
                 )
             ) or s.scalar(
                 select(ProjectPreview.id).where(
@@ -416,6 +502,11 @@ def main():
                 )
             ):
                 raise ValueError("Foreign task schedule references fixture calendar")
+            for model, rows in extension_data.items():
+                s.execute(delete(model).where(model.id.in_([r.id for r in rows])))
+            s.flush()
+            if any(extension_rows(s, project_ids, actors).values()):
+                raise ValueError("Extension fixture cleanup incomplete")
             for model, rows in review_data.items():
                 key = model.task_id if model is TaskExecution else model.id
                 s.execute(

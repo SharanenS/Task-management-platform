@@ -206,3 +206,11 @@ a future recurrence to identify its exact HTTP/error category safely.
 
 Proposed commit message after owner review:
 `add S13 completion reviews and audited leader-owned execution`
+
+
+## Post-merge baseline for S14 - 30 November 2026
+
+The owner reported successful merge of S13 and successful post-merge CI. The
+local S14 branch starts at 30ad045 (merge of pull request 38), with a clean
+worktree/index. This is owner-reported CI evidence; no new remote run identifier
+is claimed here. The original development plan remains unchanged.

@@ -1,0 +1,58 @@
+query ProjectExtensions($id: ID!, $page: Int!) {
+  projectExtensions(id: $id, page: $page) {
+    project {
+      id
+      name
+      version
+      timezone
+    }
+    isLeader
+    canAssess
+    isOwner
+    currentDeadline
+    hasMore
+    requests {
+      id
+      taskId
+      title
+      assigneeName
+      own
+      days
+      reason
+      status
+      version
+      createdAt
+      assessmentId
+      assessmentState
+      forecastAt
+      impact
+      followUp
+      escalationId
+      escalationVersion
+      decisionOutcome
+      decisionReason
+      decisionActor
+      selfApproval
+      fallbackId
+      decidedAt
+    }
+  }
+}
+mutation RequestExtension($input: RequestExtensionInput!) {
+  requestExtension(input: $input) {
+    extensionId
+    version
+  }
+}
+mutation AssessExtension($input: AssessExtensionInput!) {
+  assessExtension(input: $input) {
+    extensionId
+    version
+  }
+}
+mutation DecideExtension($input: DecideExtensionInput!) {
+  decideExtension(input: $input) {
+    extensionId
+    version
+  }
+}

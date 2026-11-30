@@ -4,12 +4,12 @@ Taskspace is being rebuilt as a portal-oriented corporate project and employee
 management platform using Next.js, React, TypeScript, Python, FastAPI, Strawberry
 GraphQL, PostgreSQL, Keycloak, Redis, RabbitMQ and Celery where required.
 
-S0 through S12 are merged and their required post-merge CI passed. S13 source
-work adds separate completion submissions, audited review decisions, leader-owned
-execution and explicit absence fallback. Local S13 review acceptance passed on desktop, tablet and mobile; owner review
-and remote S13 CI remain pending.
-See [S13 verification](docs/s13-verification.md) and the
-[completion contract](docs/s13-completion-contract.md).
+S0 through S13 are merged; the owner confirmed S13 post-merge CI passed.
+S14 source work adds pending extension requests, dependency impact assessment,
+audited self/fallback approvals and atomic owner decisions. Final-image extension
+acceptance passed seven cases each on desktop, tablet and mobile. The 14 retained desktop checks also passed.
+Owner review and remote S14 CI remain pending. See [S14 verification](docs/s14-verification.md) and the
+[extension contract](docs/s14-extension-contract.md).
 Gmail remains configured as dailygotasks@gmail.com; owner decisions and coordination send no email.
 The calendar form detects local time automatically; see [calendar entry](docs/calendar-local-time.md).
 

@@ -98,7 +98,7 @@ def test_existing_token_loses_access_after_profile_is_deactivated(boundary):
     assert "accountId" not in result.text
 
 
-def test_people_outage_fails_closed(monkeypatch, boundary):
+def test_people_outage_fails_closed(monkeypatch, boundary, caplog):
     people, gateway, sessions, identity = boundary
 
     def failure(request):
@@ -113,4 +113,7 @@ def test_people_outage_fails_closed(monkeypatch, boundary):
         headers={"Authorization": "Bearer valid-provider-token"},
     )
     assert result.status_code == 503
+    assert "actor_lookup_unavailable category=transport status=None" in caplog.text
+    assert "private upstream failure" not in caplog.text
+    assert "valid-provider-token" not in caplog.text
     assert "private upstream" not in result.text

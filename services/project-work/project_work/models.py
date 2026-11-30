@@ -123,7 +123,8 @@ class ProjectMember(Base):
     __table_args__ = (
         UniqueConstraint("project_id", "account_id", name="uq_project_member_account"),
         CheckConstraint(
-            "responsibility IN ('CONTRIBUTOR', 'LEADER')", name="ck_project_responsibility"
+            "responsibility IN ('CONTRIBUTOR', 'LEADER')",
+            name="ck_project_responsibility",
         ),
         Index(
             "uq_project_active_leader",
@@ -314,7 +315,8 @@ class OwnerDecision(Base):
         ForeignKey("project_delivery_assessments.id", ondelete="RESTRICT")
     )
     preview_id: Mapped[str | None] = mapped_column(
-        ForeignKey("project_owner_decision_previews.id", ondelete="RESTRICT"), unique=True
+        ForeignKey("project_owner_decision_previews.id", ondelete="RESTRICT"),
+        unique=True,
     )
     request_id: Mapped[str] = mapped_column(String(36), unique=True)
     request_hash: Mapped[str] = mapped_column(String(64))
@@ -339,7 +341,8 @@ class ReviewFallback(Base):
     __tablename__ = "project_review_fallbacks"
     __table_args__ = (
         CheckConstraint(
-            "scope IN ('REVIEWS', 'EXTENSIONS', 'BOTH')", name="ck_review_fallback_scope"
+            "scope IN ('REVIEWS', 'EXTENSIONS', 'BOTH')",
+            name="ck_review_fallback_scope",
         ),
     )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
@@ -567,3 +570,96 @@ class TaskReviewDecision(Base):
     task_version: Mapped[int] = mapped_column(Integer)
     project_version: Mapped[int] = mapped_column(Integer)
     decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ExtensionRequest(Base):
+    __tablename__ = "task_extension_requests"
+    __table_args__ = (
+        CheckConstraint("days >= 1 AND days <= 3660", name="ck_extension_days"),
+        CheckConstraint(
+            "status IN ('PENDING','APPROVED','REPLAN_REQUESTED')",
+            name="ck_extension_status",
+        ),
+        Index(
+            "uq_pending_task_extension",
+            "task_id",
+            unique=True,
+            postgresql_where=text("closed_at IS NULL"),
+            sqlite_where=text("closed_at IS NULL"),
+        ),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    task_id: Mapped[str] = mapped_column(
+        ForeignKey("work_tasks.id", ondelete="RESTRICT"), index=True
+    )
+    assignment_id: Mapped[str] = mapped_column(
+        ForeignKey("task_assignments.id", ondelete="RESTRICT")
+    )
+    request_id: Mapped[str] = mapped_column(String(36), unique=True)
+    request_hash: Mapped[str] = mapped_column(String(64))
+    assignee_id: Mapped[str] = mapped_column(String(36))
+    assignee_name: Mapped[str] = mapped_column(String(150))
+    days: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(24), default="PENDING")
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ExtensionAssessment(Base):
+    __tablename__ = "task_extension_assessments"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    extension_id: Mapped[str] = mapped_column(
+        ForeignKey("task_extension_requests.id", ondelete="RESTRICT"), index=True
+    )
+    delivery_assessment_id: Mapped[str] = mapped_column(
+        ForeignKey("project_delivery_assessments.id", ondelete="RESTRICT"), unique=True
+    )
+    actor_id: Mapped[str] = mapped_column(String(36))
+    actor_name: Mapped[str] = mapped_column(String(150))
+    project_version: Mapped[int] = mapped_column(Integer)
+    task_version: Mapped[int] = mapped_column(Integer)
+    extension_version: Mapped[int] = mapped_column(Integer)
+    source_hash: Mapped[str] = mapped_column(String(64))
+    before: Mapped[str] = mapped_column(Text)
+    after: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(Text)
+    affected_team: Mapped[str] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ExtensionDecision(Base):
+    __tablename__ = "task_extension_decisions"
+    __table_args__ = (
+        CheckConstraint(
+            "outcome IN ('APPROVE','REVISE_DEADLINE','ACCEPT_FORECAST_LATE','REQUEST_REPLAN')",
+            name="ck_extension_outcome",
+        ),
+        CheckConstraint("NOT self_approval OR outcome = 'APPROVE'", name="ck_extension_self"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    extension_id: Mapped[str] = mapped_column(
+        ForeignKey("task_extension_requests.id", ondelete="RESTRICT"), unique=True
+    )
+    assessment_id: Mapped[str] = mapped_column(
+        ForeignKey("task_extension_assessments.id", ondelete="RESTRICT")
+    )
+    request_id: Mapped[str] = mapped_column(String(36), unique=True)
+    request_hash: Mapped[str] = mapped_column(String(64))
+    actor_id: Mapped[str] = mapped_column(String(36))
+    actor_name: Mapped[str] = mapped_column(String(150))
+    outcome: Mapped[str] = mapped_column(String(24))
+    reason: Mapped[str] = mapped_column(Text)
+    self_approval: Mapped[bool] = mapped_column(Boolean, default=False)
+    fallback_id: Mapped[str | None] = mapped_column(
+        ForeignKey("project_review_fallbacks.id", ondelete="RESTRICT")
+    )
+    owner_decision_id: Mapped[str | None] = mapped_column(
+        ForeignKey("project_owner_decisions.id", ondelete="RESTRICT")
+    )
+    schedule_change_id: Mapped[str | None] = mapped_column(
+        ForeignKey("task_schedule_changes.id", ondelete="RESTRICT")
+    )
+    project_version: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

@@ -18,6 +18,12 @@ LEGACY_JOBS = (
 )
 REQUIRED_FILES = (
     "scripts/review-development.py",
+    "scripts/extension-development.py",
+    "scripts/run-s14-source-checks.py",
+    "scripts/verify-extensions-postgres.py",
+    "services/project-work/project_work/extensions.py",
+    "services/project-work/migrations/versions/0009_task_extensions.py",
+    "apps/web/tests/e2e/extensions.spec.ts",
     "scripts/run-s13-source-checks.py",
     "scripts/verify-reviews-postgres.py",
     "services/project-work/project_work/reviews.py",
@@ -173,6 +179,15 @@ def check_repository(root: Path) -> list[str]:
     ):
         if required not in ci_source:
             errors.append("S11 task source/runtime acceptance is missing")
+    for required in (
+        "python scripts/run-s14-source-checks.py",
+        "python scripts/extension-development.py up --apply-migration",
+        "python scripts/verify-extensions-postgres.py",
+    ):
+        if required not in ci_source:
+            errors.append("S14 extension source/runtime acceptance is missing")
+    if 'specs.append("tests/e2e/extensions.spec.ts")' not in runner_source:
+        errors.append("S14 extension browser acceptance is missing from full lifecycle")
     for required in (
         "python scripts/run-s13-source-checks.py",
         "python scripts/review-development.py up --apply-migration",
