@@ -13,6 +13,7 @@ from taskspace_security.tokens import TokenVerifier
 
 from .calendar import CalendarError
 from .coordination import CoordinationService
+from .extensions import ExtensionService
 from .memberships import MembershipService
 from .owner_decisions import OwnerDecisionService
 from .projects import ProjectActor, ProjectError, ProjectService
@@ -56,7 +57,9 @@ def create_app(
     if sessions is None:
         sessions = sessionmaker(
             create_engine(
-                os.environ["PROJECT_WORK_DATABASE_URL"], pool_pre_ping=True, hide_parameters=True
+                os.environ["PROJECT_WORK_DATABASE_URL"],
+                pool_pre_ping=True,
+                hide_parameters=True,
             )
         )
     verifier = verifier or TokenVerifier(
@@ -75,6 +78,7 @@ def create_app(
     tasks = TaskService(sessions)
     scheduling = SchedulingService(sessions)
     reviews = ReviewService(sessions)
+    extensions = ExtensionService(sessions)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     def authority(request, project_access=False):
@@ -383,7 +387,10 @@ def create_app(
     def task_candidates(project_id: str, request: Request, page: int = 0):
         try:
             return tasks.candidates(
-                authority(request, True), project_id, lambda ids: task_directory(request, ids), page
+                authority(request, True),
+                project_id,
+                lambda ids: task_directory(request, ids),
+                page,
             )
         except ProjectError as error:
             raise HTTPException(error.status, error.code) from None
@@ -396,7 +403,9 @@ def create_app(
     def task_change(request: Request, value: dict):
         try:
             return tasks.change(
-                authority(request, True), lambda ids: task_directory(request, ids), value
+                authority(request, True),
+                lambda ids: task_directory(request, ids),
+                value,
             )
         except ProjectError as error:
             raise HTTPException(error.status, error.code) from None
@@ -409,7 +418,9 @@ def create_app(
     def schedule_workspace(project_id: str, request: Request):
         try:
             return scheduling.workspace(
-                authority(request, True), lambda ids: task_directory(request, ids), project_id
+                authority(request, True),
+                lambda ids: task_directory(request, ids),
+                project_id,
             )
         except (ProjectError, CalendarError) as error:
             raise HTTPException(error.status, error.code) from None
@@ -424,7 +435,9 @@ def create_app(
             raise HTTPException(404, "Not found")
         try:
             return getattr(scheduling, operation)(
-                authority(request, True), lambda ids: task_directory(request, ids), value
+                authority(request, True),
+                lambda ids: task_directory(request, ids),
+                value,
             )
         except (ProjectError, CalendarError) as error:
             raise HTTPException(error.status, error.code) from None
@@ -437,7 +450,10 @@ def create_app(
     def review_workspace(project_id: str, request: Request, page: int = 0):
         try:
             return reviews.workspace(
-                authority(request, True), lambda ids: task_directory(request, ids), project_id, page
+                authority(request, True),
+                lambda ids: task_directory(request, ids),
+                project_id,
+                page,
             )
         except (ProjectError, CalendarError) as error:
             raise HTTPException(error.status, error.code) from None
@@ -452,7 +468,42 @@ def create_app(
             raise HTTPException(404, "Not found")
         try:
             return getattr(reviews, operation)(
-                authority(request, True), lambda ids: task_directory(request, ids), value
+                authority(request, True),
+                lambda ids: task_directory(request, ids),
+                value,
+            )
+        except (ProjectError, CalendarError) as error:
+            raise HTTPException(error.status, error.code) from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Service unavailable") from None
+
+    @app.get("/internal/project-extensions/{project_id}")
+    def extension_workspace(project_id: str, request: Request, page: int = 0):
+        try:
+            return extensions.workspace(
+                authority(request, True),
+                lambda ids: task_directory(request, ids),
+                project_id,
+                page,
+            )
+        except (ProjectError, CalendarError) as error:
+            raise HTTPException(error.status, error.code) from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Service unavailable") from None
+
+    @app.post("/internal/project-extensions/{operation}")
+    def extension_command(operation: str, request: Request, value: dict):
+        if operation not in {"request", "assess", "decide"}:
+            raise HTTPException(404, "Not found")
+        try:
+            return getattr(extensions, operation)(
+                authority(request, True),
+                lambda ids: task_directory(request, ids),
+                value,
             )
         except (ProjectError, CalendarError) as error:
             raise HTTPException(error.status, error.code) from None
@@ -477,6 +528,7 @@ def create_app(
                 s.execute(text("SELECT 1 FROM work_tasks LIMIT 1"))
                 s.execute(text("SELECT 1 FROM task_schedules LIMIT 1"))
                 s.execute(text("SELECT 1 FROM task_submissions LIMIT 1"))
+                s.execute(text("SELECT 1 FROM task_extension_requests LIMIT 1"))
             return {"status": "up"}
         except Exception:
             raise HTTPException(503, "Service unavailable") from None

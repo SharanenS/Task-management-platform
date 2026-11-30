@@ -3,7 +3,13 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { createClient } from "redis";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type APIResponse,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 import { storageKey } from "../../src/shared/auth/policy";
 export const appOrigin = "http://127.0.0.1:3020";
 const providerOrigin = "http://127.0.0.1:8180";
@@ -42,7 +48,8 @@ export class ProjectAcceptance {
   grants: string[] = [];
   bootstrapId = "";
   boundary = "initialization";
-  diagnosticScope: "s7" | "s8" | "s9" | "s10" | "s11" | "s12" | "s13" = "s7";
+  diagnosticScope: "s7" | "s8" | "s9" | "s10" | "s11" | "s12" | "s13" | "s14" =
+    "s7";
   receiptPath = resolve(`../../.local/auth/runs/${this.runId}.json`);
   write(status: string, extra: Record<string, unknown> = {}) {
     mkdirSync(resolve("../../.local/auth/runs"), { recursive: true });
@@ -414,17 +421,27 @@ export class ProjectAcceptance {
     variables: Record<string, unknown> = {},
     identity = this.primary,
   ) {
-    const response = await context.request.post(
-      "http://127.0.0.1:8020/graphql",
-      {
-        headers: {
-          Authorization: `Bearer ${await this.token(context, identity)}`,
-          "X-Actor-Role": "ADMIN",
-        },
+    const operation =
+      query.match(/^\s*(?:query|mutation)\s*\(\$\w+:\s*(\w+)/)?.[1] ?? "viewer";
+    const bearer = await this.token(context, identity);
+    let response: APIResponse;
+    try {
+      response = await context.request.post("http://127.0.0.1:8020/graphql", {
+        headers: { Authorization: `Bearer ${bearer}`, "X-Actor-Role": "ADMIN" },
         data: { query, variables },
-      },
-    );
-    expect(response.status()).toBe(200);
+      });
+    } catch (error) {
+      const category =
+        String(error).match(/\b(ECONNRESET|ETIMEDOUT|ECONNREFUSED)\b/)?.[1] ??
+        "request_unavailable";
+      throw new Error(
+        `Project GraphQL request for ${operation} failed: ${category}`,
+      );
+    }
+    expect(
+      response.status(),
+      `Project GraphQL transport for ${operation}`,
+    ).toBe(200);
     return response.json();
   }
   async sessions(context: BrowserContext, identity = this.primary) {
@@ -540,7 +557,8 @@ export class ProjectAcceptance {
             check.ownerRows === 0 &&
             check.taskRows === 0 &&
             check.scheduleRows === 0 &&
-            check.reviewRows === 0,
+            check.reviewRows === 0 &&
+            check.extensionRows === 0,
         ).toBe(true);
         this.cleanupProof.domain = true;
       } else if (part === "peer") {
@@ -664,6 +682,7 @@ export class ProjectAcceptance {
       taskCleanupVerified: proof.domain,
       scheduleCleanupVerified: proof.domain,
       reviewCleanupVerified: proof.domain,
+      extensionCleanupVerified: proof.domain,
       calendarCleanupVerified: proof.domain,
       organizationCleanupVerified: true,
       cleanupTimingsMs: this.cleanupTimings,

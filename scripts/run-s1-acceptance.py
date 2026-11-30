@@ -28,7 +28,11 @@ def inventory() -> list[dict]:
 
 
 def health(item: dict) -> tuple:
-    return (item["Id"], item["State"]["Running"], item["State"].get("Health", {}).get("Status"))
+    return (
+        item["Id"],
+        item["State"]["Running"],
+        item["State"].get("Health", {}).get("Status"),
+    )
 
 
 def main() -> int:
@@ -47,6 +51,7 @@ def main() -> int:
     parser.add_argument("--tasks-only", action="store_true")
     parser.add_argument("--scheduling-only", action="store_true")
     parser.add_argument("--reviews-only", action="store_true")
+    parser.add_argument("--extensions-only", action="store_true")
     args = parser.parse_args()
     focuses = [
         args.account_entry_only,
@@ -61,6 +66,7 @@ def main() -> int:
         args.tasks_only,
         args.scheduling_only,
         args.reviews_only,
+        args.extensions_only,
     ]
     if sum(focuses) > 1 or (args.recovery and any(focuses)):
         raise RuntimeError("Acceptance focus cannot run outages or another focus")
@@ -99,6 +105,7 @@ def main() -> int:
         or args.tasks_only
         or args.scheduling_only
         or args.reviews_only
+        or args.extensions_only
     ) and not calendar_services <= actual_names:
         raise RuntimeError("Calendar services are required")
     expected_count = len(expected_services)
@@ -126,6 +133,7 @@ def main() -> int:
         or args.tasks_only
         or args.scheduling_only
         or args.reviews_only
+        or args.extensions_only
     ):
         assert_capture_delivery()
     env = os.environ.copy()
@@ -137,7 +145,9 @@ def main() -> int:
         ["tests/e2e/recovery.spec.ts"]
         if args.recovery
         else (
-            ["tests/e2e/completion-reviews.spec.ts"]
+            ["tests/e2e/extensions.spec.ts"]
+            if args.extensions_only
+            else ["tests/e2e/completion-reviews.spec.ts"]
             if args.reviews_only
             else ["tests/e2e/task-scheduling.spec.ts"]
             if args.scheduling_only
@@ -162,6 +172,7 @@ def main() -> int:
         specs.append("tests/e2e/task-breakdown.spec.ts")
         specs.append("tests/e2e/task-scheduling.spec.ts")
         specs.append("tests/e2e/completion-reviews.spec.ts")
+        specs.append("tests/e2e/extensions.spec.ts")
     try:
         result = subprocess.run(
             [
@@ -215,25 +226,40 @@ def main() -> int:
     if not args.recovery:
         created_receipts = set(receipt_dir.glob("*.json")) - prior_receipts
         if not created_receipts or (
-            code == 0 and len(created_receipts) != (1 if any(focuses) else 8)
+            code == 0 and len(created_receipts) != (1 if any(focuses) else 9)
         ):
             raise RuntimeError("Acceptance identity creation scope was incomplete")
         for path in created_receipts:
             receipt = json.loads(path.read_text(encoding="utf-8"))
-            if (args.tasks_only or args.scheduling_only or args.reviews_only) and not (
+            if (
+                args.tasks_only or args.scheduling_only or args.reviews_only or args.extensions_only
+            ) and not (
                 receipt.get("peerIdentityRemoved") is True
                 and receipt.get("peerAccountRemoved") is True
             ):
                 raise RuntimeError("Scoped third employee cleanup was not verified")
-            if (args.tasks_only or args.scheduling_only or args.reviews_only) and receipt.get(
-                "taskCleanupVerified"
-            ) is not True:
+            if (
+                args.tasks_only or args.scheduling_only or args.reviews_only or args.extensions_only
+            ) and receipt.get("taskCleanupVerified") is not True:
                 raise RuntimeError("Scoped task cleanup was not verified")
             if args.scheduling_only and not (
                 receipt.get("scheduleCleanupVerified") is True
                 and receipt.get("sessionCleanupVerified") is True
             ):
                 raise RuntimeError("Scoped schedule cleanup was not verified")
+            if args.extensions_only and not all(
+                receipt.get(k) is True
+                for k in (
+                    "extensionCleanupVerified",
+                    "reviewCleanupVerified",
+                    "scheduleCleanupVerified",
+                    "taskCleanupVerified",
+                    "sessionCleanupVerified",
+                    "peerIdentityRemoved",
+                    "peerAccountRemoved",
+                )
+            ):
+                raise RuntimeError("Extension cleanup scope incomplete")
             if args.reviews_only and not all(
                 receipt.get(k) is True
                 for k in (
@@ -272,7 +298,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("ownerCleanupVerified") is True
                 for path in created_receipts
             )
-            != 7
+            != 8
         ):
             raise RuntimeError("Full lifecycle owner-decision cleanup scope was incomplete")
         if (
@@ -281,7 +307,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("taskCleanupVerified") is True
                 for path in created_receipts
             )
-            != 7
+            != 8
         ):
             raise RuntimeError("Full lifecycle task cleanup scope was incomplete")
         if (
@@ -291,7 +317,7 @@ def main() -> int:
                 and json.loads(path.read_text(encoding="utf-8")).get("peerAccountRemoved") is True
                 for path in created_receipts
             )
-            != 3
+            != 4
         ):
             raise RuntimeError("Full lifecycle third employee cleanup was incomplete")
         if (
@@ -300,7 +326,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("scheduleCleanupVerified") is True
                 for path in created_receipts
             )
-            != 7
+            != 8
         ):
             raise RuntimeError("Full lifecycle schedule cleanup scope was incomplete")
         if (
@@ -309,19 +335,30 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("reviewCleanupVerified") is True
                 for path in created_receipts
             )
-            != 7
+            != 8
         ):
             raise RuntimeError("Full lifecycle review cleanup scope was incomplete")
+        if (
+            not any(focuses)
+            and sum(
+                json.loads(p.read_text(encoding="utf-8")).get("extensionCleanupVerified") is True
+                for p in created_receipts
+            )
+            != 8
+        ):
+            raise RuntimeError("Full lifecycle extension cleanup scope incomplete")
         print(
             "Scoped disposable identity cleanup and bootstrap/grant preservation verified.",
             flush=True,
         )
     report = json.loads((ROOT / "apps/web/test-results/s1-acceptance.json").read_text())
     expected = (
-        5
+        7
+        if args.extensions_only
+        else 5
         if args.reviews_only
         else 4
-        if args.tasks_only or args.scheduling_only or args.reviews_only
+        if args.tasks_only or args.scheduling_only or args.reviews_only or args.extensions_only
         else 5
         if args.owner_decisions_only
         else 4
@@ -338,7 +375,7 @@ def main() -> int:
             or args.organization_only
             or args.projects_only
         )
-        else (2 if args.recovery else 37)
+        else (2 if args.recovery else 44)
     )
     if (
         code
@@ -351,12 +388,14 @@ def main() -> int:
     destination = ROOT / "test-results/reports/s1"
     destination.mkdir(parents=True, exist_ok=True)
     scope = (
-        "completion-reviews"
+        "extensions"
+        if args.extensions_only
+        else "completion-reviews"
         if args.reviews_only
         else "task-scheduling"
         if args.scheduling_only
         else "task-breakdown"
-        if args.tasks_only or args.scheduling_only or args.reviews_only
+        if args.tasks_only or args.scheduling_only or args.reviews_only or args.extensions_only
         else "owner-decisions"
         if args.owner_decisions_only
         else "coordination"
@@ -383,10 +422,12 @@ def main() -> int:
     print("S1 acceptance scope and zero-skip report verified.", flush=True)
     if args.recovery:
         print(
-            "Verifying the complete credentialed lifecycle after service restoration.", flush=True
+            "Verifying the complete credentialed lifecycle after service restoration.",
+            flush=True,
         )
         subprocess.run(
-            [sys.executable, str(Path(__file__).resolve()), "--project", "desktop"], check=True
+            [sys.executable, str(Path(__file__).resolve()), "--project", "desktop"],
+            check=True,
         )
     return 0
 
@@ -395,5 +436,8 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception:
-        print("S1 acceptance or restoration failed. Private diagnostics omitted.", file=sys.stderr)
+        print(
+            "S1 acceptance or restoration failed. Private diagnostics omitted.",
+            file=sys.stderr,
+        )
         sys.exit(1)
