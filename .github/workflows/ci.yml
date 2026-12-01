@@ -450,8 +450,11 @@ jobs:
         run: npm --prefix apps/web ci --ignore-scripts
       - name: Install Chromium
         working-directory: apps/web
-        run: npx playwright install --with-deps chromium
+        run: |
+          echo 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-taskspace-download-retries > /dev/null
+          npx playwright install --with-deps chromium
       - name: Start isolated authentication stack
+        id: portal_stack
         run: python scripts/account-management-development.py up --apply-migration
       - name: Start isolated project-work runtime
         run: python scripts/calendar-development.py up --apply-migration
@@ -514,7 +517,7 @@ jobs:
         if: matrix.suite == 'recovery'
         run: python scripts/run-s1-acceptance.py --project desktop --recovery
       - name: Stop only the isolated authentication services
-        if: always()
+        if: always() && (steps.portal_stack.outcome == 'success' || steps.portal_stack.outcome == 'failure' || steps.portal_stack.outcome == 'cancelled')
         run: python scripts/calendar-development.py stop
 
   s1-authentication:

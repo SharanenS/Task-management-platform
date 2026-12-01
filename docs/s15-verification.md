@@ -1,6 +1,6 @@
 # S15 employee workspace verification
 
-Status: **local acceptance passed - READY FOR MANUAL STAGING**.
+Status: **CI correction ready for manual review - fresh remote CI required**.
 S15 remains in progress pending owner website review and remote S15 CI.
 Date: 1 December 2026. Branch: s15-employee-workspace.
 Baseline: 90098f0 (S14 PR39 merge). Initial worktree/index clean.
@@ -184,3 +184,42 @@ focused runs, and source/build/lint/type/schema checks passed. Final preservatio
 and historical operator-session absence passed. All 38 deliverables remain
 unstaged for owner review. No staging, commit, push, branch or remote operation
 was performed.
+
+## PR CI correction - 1 December 2026
+
+CI run 46666960017 (#46), commit 50e301e3ac22c773860a7c6e71cc9acbf2ff136f,
+failed six checks: three lifecycle lanes reached 49/50 (zero skips) and failed
+S4's final landing assertion; mobile failed during Ubuntu package download;
+the two summary gates correctly propagated those failures. Recovery's two outage
+cases passed before its post-restoration lifecycle reached the same S4 assertion.
+This remote run is failed, not acceptance evidence for the complete lifecycle.
+
+S4 explicitly changes the disposable account from EMPLOYEE to HR before its
+password reset. Its final expectation had incorrectly been changed to the
+employee-only My workspace heading. The assertion now requires the exact
+/auth/ready destination, secure sign-in heading and HR verified-account label.
+Old-password rejection and absence of an application session for that rejected
+attempt are unchanged. No authorization or product behavior is changed.
+
+The mobile install log reports Ubuntu mirror connection timeouts and resource
+unavailability, with APT exit 100, before stack startup. The CI browser setup now
+sets Acquire::Retries to three on the ephemeral runner, then uses the unchanged
+Playwright --with-deps chromium command. This retries package downloads only;
+Playwright remains one worker/zero retries with unchanged case/job limits.
+Cleanup is conditioned on the first stack-start step having succeeded, failed
+or been cancelled. It still handles partial startup but skips an uninitialized
+stack when installation failed. The success gates continue to fail closed.
+The relocation record's normalized CI hash is updated.
+
+No local Gmail configuration change, real email, migration, build or service
+restart is needed. Local full S4 remains blocked by the intentional capture-mail
+precondition; the local Gmail setting is preserved. Verification passed: targeted non-email HR account entry 1/1 (zero skips),
+scoped cleanup and independent preservation across all 45 resources, frontend
+lint/typecheck/format, all 38 structure tests (zero skips), YAML parsing and
+browser-install shell syntax. Cleanup condition retains success/failure/cancelled
+startup handling and skips only a never-started stack. The original pre-commit
+baseline remains intact; a separate immutable post-commit baseline accounts for
+the owner's commit 50e301e and verifies the current index is unchanged.
+The complete corrected email journey and actual Ubuntu download must be proved
+in a fresh remote CI run after the owner's manual commit/push. S15 remains in
+progress and S16 has not started. No remote rerun or Git mutation was performed.

@@ -1495,8 +1495,15 @@ test("S4 account creation, email activation, company access and reset history", 
       ),
     ).toBe(false);
     await signIn(replacementPassword);
+    await expect(member).toHaveURL(new URL("/auth/ready", appOrigin).href);
     await expect(
-      member.getByRole("heading", { name: "My workspace" }),
+      member.getByRole("heading", {
+        name: "You’re securely signed in.",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      member.getByText("HR · Verified account", { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", {
