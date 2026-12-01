@@ -1,0 +1,242 @@
+.employee-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  background: #f3f6fa;
+  color: #17243b;
+}
+.employee-sidebar {
+  background: #142137;
+  color: #dbeaf2;
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+.employee-brand {
+  color: white;
+  text-decoration: none;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.employee-brand span {
+  display: block;
+  font-size: 0.65rem;
+  letter-spacing: 0.16em;
+  color: #7ed3e4;
+  margin-top: 0.5rem;
+}
+.employee-sidebar nav {
+  display: grid;
+  gap: 0.7rem;
+}
+.employee-sidebar nav a {
+  color: #e4edf9;
+  border: 1px solid #38516e;
+  border-radius: 0.5rem;
+  padding: 0.8rem;
+  text-decoration: none;
+}
+.employee-sidebar nav a[aria-current="page"] {
+  background: #25445c;
+  border-color: #7ed3e4;
+}
+.employee-sidebar > p {
+  margin-top: auto;
+  color: #b7c9dc;
+  line-height: 1.7;
+}
+.employee-body {
+  min-width: 0;
+}
+.employee-body > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.2rem 2rem;
+  background: white;
+  border-bottom: 1px solid #dce5ee;
+}
+.employee-body > header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.employee-body > header > form {
+  flex-shrink: 0;
+}
+.employee-body > header span {
+  display: block;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  margin-top: 0.3rem;
+  color: #526579;
+}
+.employee-body > main {
+  max-width: 78rem;
+  margin: auto;
+  padding: 2.5rem;
+  min-width: 0;
+}
+.employee-shell h1 {
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  line-height: 1.2;
+  margin: 0.6rem 0 1rem;
+  font-weight: 650;
+}
+.employee-shell h2 {
+  font-size: 1.15rem;
+  font-weight: 650;
+  margin: 0 0 0.8rem;
+}
+.employee-shell p {
+  line-height: 1.7;
+}
+.employee-shell a {
+  text-underline-offset: 3px;
+}
+.employee-shell button,
+.employee-shell input {
+  font: inherit;
+}
+.employee-shell button {
+  padding: 0.6rem 1rem;
+  border: 1px solid #8fa4b7;
+  background: #fff;
+  border-radius: 0.45rem;
+  cursor: pointer;
+}
+.employee-shell input {
+  padding: 0.6rem;
+  border: 1px solid #8fa4b7;
+  border-radius: 0.4rem;
+  max-width: 100%;
+}
+.employee-shell :is(a, button, input):focus-visible {
+  outline: 3px solid #007f9c;
+  outline-offset: 3px;
+}
+.employee-kicker {
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: #426575;
+  font-weight: 700;
+}
+.employee-intro {
+  color: #526579;
+  max-width: 48rem;
+  margin-bottom: 1.8rem;
+}
+.employee-cards {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+}
+.employee-card,
+.employee-panel {
+  padding: 1.5rem;
+  background: white;
+  border: 1px solid #d5e0ea;
+  border-radius: 0.8rem;
+  margin: 1rem 0;
+  overflow-wrap: anywhere;
+}
+.employee-card {
+  margin: 0;
+}
+.employee-card h2 a {
+  color: #193c59;
+}
+.employee-card p {
+  margin: 0.5rem 0;
+}
+.employee-status {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  background: #e7f2f5;
+  color: #205264;
+  border-radius: 0.3rem;
+  font-size: 0.85rem;
+}
+.employee-search,
+.employee-pages,
+.employee-links {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1.2rem 0;
+}
+.employee-search label {
+  display: grid;
+  gap: 0.4rem;
+}
+.employee-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.2rem;
+  margin: 1.5rem 0;
+}
+.employee-facts dt {
+  font-size: 0.8rem;
+  color: #526579;
+  margin-bottom: 0.3rem;
+}
+.employee-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.employee-copy {
+  white-space: pre-wrap;
+}
+.employee-peer-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+.employee-peer-list li {
+  border-top: 1px solid #dce5ee;
+  padding: 0.8rem 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.employee-skip {
+  position: absolute;
+  left: 1rem;
+  top: -5rem;
+  padding: 1rem;
+  background: white;
+  z-index: 10;
+}
+.employee-skip:focus {
+  top: 1rem;
+}
+@media (max-width: 800px) {
+  .employee-shell {
+    grid-template-columns: 1fr;
+  }
+  .employee-sidebar {
+    padding: 1rem;
+    gap: 1rem;
+  }
+  .employee-sidebar > p {
+    display: none;
+  }
+  .employee-sidebar nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .employee-body > main {
+    padding: 1.5rem 1rem;
+  }
+  .employee-body > header {
+    padding: 1rem;
+  }
+  .employee-brand {
+    font-size: 1.3rem;
+  }
+}

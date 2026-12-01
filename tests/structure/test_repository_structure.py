@@ -62,6 +62,32 @@ class RepositoryStructureTests(unittest.TestCase):
             any("S1 independent" in e for e in structure.check_repository(self.fixture))
         )
 
+    def test_employee_acceptance_cannot_be_omitted(self) -> None:
+        runner = self.fixture / "scripts/run-s1-acceptance.py"
+        runner.write_text(
+            runner.read_text(encoding="utf-8").replace(
+                'specs.append("tests/e2e/employee-workspace.spec.ts")', "pass"
+            ),
+            encoding="utf-8",
+        )
+        self.assertTrue(
+            any("S15 employee browser" in e for e in structure.check_repository(self.fixture))
+        )
+
+    def test_employee_runtime_cannot_be_omitted(self) -> None:
+        ci = self.fixture / ".github/workflows/ci.yml"
+        ci.write_text(
+            ci.read_text(encoding="utf-8").replace(
+                "python scripts/employee-workspace-development.py up", "echo omitted"
+            ),
+            encoding="utf-8",
+        )
+        self.assertTrue(
+            any(
+                "S15 employee source/runtime" in e for e in structure.check_repository(self.fixture)
+            )
+        )
+
     def test_extension_acceptance_cannot_be_omitted(self) -> None:
         runner = self.fixture / "scripts/run-s1-acceptance.py"
         runner.write_text(
@@ -387,6 +413,19 @@ class RepositoryStructureTests(unittest.TestCase):
                 "S4 account management runtime" in e
                 for e in structure.check_repository(self.fixture)
             )
+        )
+
+    def test_non_email_authentication_scope_cannot_expand_into_email_cases(self) -> None:
+        runner = self.fixture / "scripts/run-s1-acceptance.py"
+        runner.write_text(
+            runner.read_text(encoding="utf-8").replace(
+                "nonce mismatch rejects|S2 current account status|S3 administrator workspace",
+                "S4 account creation",
+            ),
+            encoding="utf-8",
+        )
+        self.assertTrue(
+            any("Non-email authentication" in e for e in structure.check_repository(self.fixture))
         )
 
     def test_real_email_guard_cannot_be_removed(self) -> None:

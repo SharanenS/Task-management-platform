@@ -17,6 +17,12 @@ LEGACY_JOBS = (
     "reliability-and-recovery",
 )
 REQUIRED_FILES = (
+    "scripts/employee-workspace-development.py",
+    "scripts/run-s15-source-checks.py",
+    "services/project-work/project_work/personal_work.py",
+    "services/gateway/gateway/personal_schema.py",
+    "apps/web/src/app/employee/layout.tsx",
+    "apps/web/tests/e2e/employee-workspace.spec.ts",
     "scripts/review-development.py",
     "scripts/extension-development.py",
     "scripts/run-s14-source-checks.py",
@@ -180,6 +186,14 @@ def check_repository(root: Path) -> list[str]:
         if required not in ci_source:
             errors.append("S11 task source/runtime acceptance is missing")
     for required in (
+        "python scripts/run-s15-source-checks.py",
+        "python scripts/employee-workspace-development.py up",
+    ):
+        if required not in ci_source:
+            errors.append("S15 employee source/runtime acceptance is missing")
+    if 'specs.append("tests/e2e/employee-workspace.spec.ts")' not in runner_source:
+        errors.append("S15 employee browser acceptance is missing from full lifecycle")
+    for required in (
         "python scripts/run-s14-source-checks.py",
         "python scripts/extension-development.py up --apply-migration",
         "python scripts/verify-extensions-postgres.py",
@@ -216,6 +230,14 @@ def check_repository(root: Path) -> list[str]:
         errors.append("S8 membership browser acceptance is missing from full lifecycle")
     if 'specs.append("tests/e2e/manager-projects.spec.ts")' not in runner_source:
         errors.append("S7 project browser acceptance is missing from full lifecycle")
+    core_pattern = (
+        "protected entry and responsive sign-in|invalid sign-in is rejected|",
+        "valid sign-in, cookie privacy|callback tampering and cross-origin authentication|",
+        "nonce mismatch rejects|S2 current account status|S3 administrator workspace",
+        '*(["--grep", CORE_AUTH_GREP] if args.auth_core_only else [])',
+    )
+    if not all(part in runner_source for part in core_pattern):
+        errors.append("Non-email authentication regression scope is missing")
     guard = runner_source.find("assert_capture_delivery()")
     launch = runner_source.find("result = subprocess.run")
     if guard < 0 or launch < 0 or guard > launch:

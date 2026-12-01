@@ -742,6 +742,143 @@ export type RevokeReviewFallbackMutation = {
   revokeReviewFallback: { id: string; active: boolean };
 };
 
+export type PersonalTaskFieldsFragment = {
+  id: string;
+  title: string;
+  assigneeName: string | null;
+  status: string;
+  instructions: string;
+  acceptanceCriteria: string;
+  assignedAt: string;
+  requestedStart: string | null;
+  duration: number | null;
+  startsAt: string | null;
+  dueAt: string | null;
+  originalStartsAt: string | null;
+  originalDueAt: string | null;
+  readiness: string;
+  issue: string | null;
+  progress: number | null;
+  blocker: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  prerequisites: Array<{
+    id: string;
+    title: string;
+    assigneeName: string | null;
+    status: string;
+  }>;
+};
+
+export type EmployeePersonalWorkQueryVariables = Exact<{
+  id: string | number;
+  page: number;
+  colleaguePage: number;
+}>;
+
+export type EmployeePersonalWorkQuery = {
+  personalWork: {
+    isLeader: boolean;
+    hasMore: boolean;
+    hasMoreColleagues: boolean;
+    project: {
+      id: string;
+      name: string;
+      objectives: string;
+      ownerName: string;
+      timezone: string;
+    };
+    tasks: Array<{
+      id: string;
+      title: string;
+      assigneeName: string | null;
+      status: string;
+      instructions: string;
+      acceptanceCriteria: string;
+      assignedAt: string;
+      requestedStart: string | null;
+      duration: number | null;
+      startsAt: string | null;
+      dueAt: string | null;
+      originalStartsAt: string | null;
+      originalDueAt: string | null;
+      readiness: string;
+      issue: string | null;
+      progress: number | null;
+      blocker: string | null;
+      startedAt: string | null;
+      completedAt: string | null;
+      prerequisites: Array<{
+        id: string;
+        title: string;
+        assigneeName: string | null;
+        status: string;
+      }>;
+    }>;
+    colleagues: Array<{
+      id: string;
+      title: string;
+      assigneeName: string | null;
+      status: string;
+    }>;
+  };
+};
+
+export type EmployeePersonalTaskQueryVariables = Exact<{
+  projectId: string | number;
+  taskId: string | number;
+}>;
+
+export type EmployeePersonalTaskQuery = {
+  personalTask: {
+    project: { id: string; name: string; timezone: string };
+    task: {
+      id: string;
+      title: string;
+      assigneeName: string | null;
+      status: string;
+      instructions: string;
+      acceptanceCriteria: string;
+      assignedAt: string;
+      requestedStart: string | null;
+      duration: number | null;
+      startsAt: string | null;
+      dueAt: string | null;
+      originalStartsAt: string | null;
+      originalDueAt: string | null;
+      readiness: string;
+      issue: string | null;
+      progress: number | null;
+      blocker: string | null;
+      startedAt: string | null;
+      completedAt: string | null;
+      prerequisites: Array<{
+        id: string;
+        title: string;
+        assigneeName: string | null;
+        status: string;
+      }>;
+    };
+  };
+};
+
+export type EmployeeAssignedProjectsQueryVariables = Exact<{
+  page: number;
+  search: string;
+}>;
+
+export type EmployeeAssignedProjectsQuery = {
+  employeeProjects: {
+    hasMore: boolean;
+    projects: Array<{
+      id: string;
+      name: string;
+      ownerName: string;
+      objectives: string;
+    }>;
+  };
+};
+
 export type CoordinationFieldsFragment = {
   id: string;
   projectId: string;
@@ -1436,6 +1573,62 @@ export const CalendarConfigurationFieldsFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<CalendarConfigurationFieldsFragment, unknown>;
+export const PersonalTaskFieldsFragmentDoc = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PersonalTaskFields" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PersonalTask" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "title" } },
+          { kind: "Field", name: { kind: "Name", value: "assigneeName" } },
+          { kind: "Field", name: { kind: "Name", value: "status" } },
+          { kind: "Field", name: { kind: "Name", value: "instructions" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "acceptanceCriteria" },
+          },
+          { kind: "Field", name: { kind: "Name", value: "assignedAt" } },
+          { kind: "Field", name: { kind: "Name", value: "requestedStart" } },
+          { kind: "Field", name: { kind: "Name", value: "duration" } },
+          { kind: "Field", name: { kind: "Name", value: "startsAt" } },
+          { kind: "Field", name: { kind: "Name", value: "dueAt" } },
+          { kind: "Field", name: { kind: "Name", value: "originalStartsAt" } },
+          { kind: "Field", name: { kind: "Name", value: "originalDueAt" } },
+          { kind: "Field", name: { kind: "Name", value: "readiness" } },
+          { kind: "Field", name: { kind: "Name", value: "issue" } },
+          { kind: "Field", name: { kind: "Name", value: "progress" } },
+          { kind: "Field", name: { kind: "Name", value: "blocker" } },
+          { kind: "Field", name: { kind: "Name", value: "startedAt" } },
+          { kind: "Field", name: { kind: "Name", value: "completedAt" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "prerequisites" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "title" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "assigneeName" },
+                },
+                { kind: "Field", name: { kind: "Name", value: "status" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<PersonalTaskFieldsFragment, unknown>;
 export const CoordinationFieldsFragmentDoc = {
   kind: "Document",
   definitions: [
@@ -3731,6 +3924,437 @@ export const RevokeReviewFallbackDocument = {
 } as unknown as DocumentNode<
   RevokeReviewFallbackMutation,
   RevokeReviewFallbackMutationVariables
+>;
+export const EmployeePersonalWorkDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "EmployeePersonalWork" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "id" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "page" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "colleaguePage" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "personalWork" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "id" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "id" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "page" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "page" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "colleaguePage" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "colleaguePage" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "project" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      { kind: "Field", name: { kind: "Name", value: "name" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "objectives" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "ownerName" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "timezone" },
+                      },
+                    ],
+                  },
+                },
+                { kind: "Field", name: { kind: "Name", value: "isLeader" } },
+                { kind: "Field", name: { kind: "Name", value: "hasMore" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "hasMoreColleagues" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "tasks" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "PersonalTaskFields" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "colleagues" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      { kind: "Field", name: { kind: "Name", value: "title" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "assigneeName" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "status" },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PersonalTaskFields" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PersonalTask" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "title" } },
+          { kind: "Field", name: { kind: "Name", value: "assigneeName" } },
+          { kind: "Field", name: { kind: "Name", value: "status" } },
+          { kind: "Field", name: { kind: "Name", value: "instructions" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "acceptanceCriteria" },
+          },
+          { kind: "Field", name: { kind: "Name", value: "assignedAt" } },
+          { kind: "Field", name: { kind: "Name", value: "requestedStart" } },
+          { kind: "Field", name: { kind: "Name", value: "duration" } },
+          { kind: "Field", name: { kind: "Name", value: "startsAt" } },
+          { kind: "Field", name: { kind: "Name", value: "dueAt" } },
+          { kind: "Field", name: { kind: "Name", value: "originalStartsAt" } },
+          { kind: "Field", name: { kind: "Name", value: "originalDueAt" } },
+          { kind: "Field", name: { kind: "Name", value: "readiness" } },
+          { kind: "Field", name: { kind: "Name", value: "issue" } },
+          { kind: "Field", name: { kind: "Name", value: "progress" } },
+          { kind: "Field", name: { kind: "Name", value: "blocker" } },
+          { kind: "Field", name: { kind: "Name", value: "startedAt" } },
+          { kind: "Field", name: { kind: "Name", value: "completedAt" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "prerequisites" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "title" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "assigneeName" },
+                },
+                { kind: "Field", name: { kind: "Name", value: "status" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  EmployeePersonalWorkQuery,
+  EmployeePersonalWorkQueryVariables
+>;
+export const EmployeePersonalTaskDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "EmployeePersonalTask" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "projectId" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "taskId" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "personalTask" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "projectId" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "projectId" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "taskId" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "taskId" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "project" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      { kind: "Field", name: { kind: "Name", value: "name" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "timezone" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "task" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "PersonalTaskFields" },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "PersonalTaskFields" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "PersonalTask" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "title" } },
+          { kind: "Field", name: { kind: "Name", value: "assigneeName" } },
+          { kind: "Field", name: { kind: "Name", value: "status" } },
+          { kind: "Field", name: { kind: "Name", value: "instructions" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "acceptanceCriteria" },
+          },
+          { kind: "Field", name: { kind: "Name", value: "assignedAt" } },
+          { kind: "Field", name: { kind: "Name", value: "requestedStart" } },
+          { kind: "Field", name: { kind: "Name", value: "duration" } },
+          { kind: "Field", name: { kind: "Name", value: "startsAt" } },
+          { kind: "Field", name: { kind: "Name", value: "dueAt" } },
+          { kind: "Field", name: { kind: "Name", value: "originalStartsAt" } },
+          { kind: "Field", name: { kind: "Name", value: "originalDueAt" } },
+          { kind: "Field", name: { kind: "Name", value: "readiness" } },
+          { kind: "Field", name: { kind: "Name", value: "issue" } },
+          { kind: "Field", name: { kind: "Name", value: "progress" } },
+          { kind: "Field", name: { kind: "Name", value: "blocker" } },
+          { kind: "Field", name: { kind: "Name", value: "startedAt" } },
+          { kind: "Field", name: { kind: "Name", value: "completedAt" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "prerequisites" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "title" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "assigneeName" },
+                },
+                { kind: "Field", name: { kind: "Name", value: "status" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  EmployeePersonalTaskQuery,
+  EmployeePersonalTaskQueryVariables
+>;
+export const EmployeeAssignedProjectsDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "EmployeeAssignedProjects" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "page" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "search" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "String" },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "employeeProjects" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "page" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "page" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "search" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "search" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "projects" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      { kind: "Field", name: { kind: "Name", value: "name" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "ownerName" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "objectives" },
+                      },
+                    ],
+                  },
+                },
+                { kind: "Field", name: { kind: "Name", value: "hasMore" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  EmployeeAssignedProjectsQuery,
+  EmployeeAssignedProjectsQueryVariables
 >;
 export const ProjectCoordinationDocument = {
   kind: "Document",

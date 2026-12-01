@@ -125,21 +125,24 @@ async function ownedUser() {
   ).toBe(true);
   return value;
 }
+let peopleContainer = "";
 function accountFixture(action: string, value?: string | boolean | null) {
-  const ids = execFileSync(
-    "docker",
-    [
-      "ps",
-      "--filter",
-      "label=com.docker.compose.project=taskspace-portals-development",
-      "--filter",
-      "label=com.docker.compose.service=people",
-      "--format",
-      "{{.ID}}",
-    ],
-    { encoding: "utf8" },
-  ).trim();
-  if (!/^[a-f0-9]{12}$/.test(ids))
+  const ids =
+    peopleContainer ||
+    execFileSync(
+      "docker",
+      [
+        "ps",
+        "--filter",
+        "label=com.docker.compose.project=taskspace-portals-development",
+        "--filter",
+        "label=com.docker.compose.service=people",
+        "--format",
+        "{{.ID}}",
+      ],
+      { encoding: "utf8" },
+    ).trim();
+  if (!/^[a-f0-9]{12,64}$/.test(ids))
     throw new Error("People fixture ownership is ambiguous");
   const item = JSON.parse(
     execFileSync("docker", ["inspect", ids, "--format", "{{json .}}"], {
@@ -147,19 +150,23 @@ function accountFixture(action: string, value?: string | boolean | null) {
     }),
   );
   if (
+    !/^[a-f0-9]{64}$/.test(item.Id) ||
+    !item.Id.startsWith(ids) ||
     item.Config.Labels["com.docker.compose.project"] !==
       "taskspace-portals-development" ||
     item.Config.Labels["com.docker.compose.service"] !== "people" ||
+    !item.State.Running ||
     item.State.Health.Status !== "healthy"
   )
     throw new Error("People fixture ownership or health mismatch");
+  peopleContainer = item.Id;
   const source = readFileSync(
     resolve("../../tests/account_entry/fixture.py"),
     "utf8",
   );
   const output = execFileSync(
     "docker",
-    ["exec", "-i", ids, "python", "-c", source],
+    ["exec", "-i", peopleContainer, "python", "-c", source],
     {
       input: JSON.stringify({
         runId,
@@ -654,7 +661,7 @@ test("valid sign-in, cookie privacy, server expiry and logout", async ({
   await login(page);
   await expect(
     page.getByRole("heading", {
-      name: "You’re securely signed in.",
+      name: "My workspace",
     }),
   ).toBeVisible();
   if (process.env.S1_CAPTURE_READY === "1")
@@ -667,15 +674,15 @@ test("valid sign-in, cookie privacy, server expiry and logout", async ({
     description: "protected-session",
   });
   await page.goto("/");
-  await expect(page).toHaveURL(new URL("/auth/ready", appOrigin).href);
+  await expect(page).toHaveURL(new URL("/employee", appOrigin).href);
   await page.goto("/auth/expired");
   await expect(
-    page.getByRole("heading", { name: "You’re securely signed in." }),
+    page.getByRole("heading", { name: "My workspace" }),
   ).toBeVisible();
   expect((await context.request.get("/auth/logout")).status()).toBe(405);
   expect(
     new URL(page.url()).origin === appOrigin &&
-      new URL(page.url()).pathname === "/auth/ready",
+      new URL(page.url()).pathname === "/employee",
   ).toBe(true);
   const cookie = (await context.cookies(appOrigin)).find(
     (c) => c.name === "taskspace_session",
@@ -721,7 +728,7 @@ test("valid sign-in, cookie privacy, server expiry and logout", async ({
     await login(page);
     await expect(
       page.getByRole("heading", {
-        name: "You’re securely signed in.",
+        name: "My workspace",
       }),
     ).toBeVisible();
     const next = (await context.cookies(appOrigin)).find(
@@ -845,7 +852,7 @@ test("S2 current account status and one company role govern entry and direct Gra
   }
   await login(page);
   await expect(
-    page.getByRole("heading", { name: "You’re securely signed in." }),
+    page.getByRole("heading", { name: "My workspace" }),
   ).toBeVisible();
   const cookie = (await context.cookies(appOrigin)).find(
     (c) => c.name === "taskspace_session",
@@ -896,7 +903,7 @@ test("S2 current account status and one company role govern entry and direct Gra
       await ownedUser();
       accountFixture(action, value);
       expect((await direct()).status()).toBe(403);
-      await page.reload();
+      await page.goto("/auth/ready");
       await expect(
         page.getByRole("heading", { name: "Your account isn’t ready." }),
       ).toBeVisible();
@@ -913,7 +920,7 @@ test("S2 current account status and one company role govern entry and direct Gra
     const changed = await direct();
     expect(changed.status()).toBe(200);
     expect((await changed.json()).data.viewer.companyRoles).toEqual(["HR"]);
-    await page.reload();
+    await page.goto("/auth/ready");
     await expect(page.getByText("HR · Verified account")).toBeVisible();
     expect(
       (await context.cookies(appOrigin)).find(
@@ -961,7 +968,7 @@ test("S3 administrator workspace, password change and revoked-role denial", asyn
   accountFixture("create");
   await login(page);
   await expect(
-    page.getByRole("heading", { name: "You’re securely signed in." }),
+    page.getByRole("heading", { name: "My workspace" }),
   ).toBeVisible();
   const adminQuery = {
     query: "{ adminWorkspace { viewer { accountId companyRoles } } }",
@@ -1138,6 +1145,10 @@ test("S3 administrator workspace, password change and revoked-role denial", asyn
     readFileSync(resolve("../../.local/admin/last-result.json"), "utf8"),
   );
   expect(provision.created).toBe(false);
+  test.info().annotations.push({
+    type: "auth-boundary",
+    description: "s3-repeat-provisioning-verified",
+  });
   const adminsAfter = await (
     await admin(`${realm}/users?username=admin&exact=true`)
   ).json();
@@ -1150,6 +1161,10 @@ test("S3 administrator workspace, password change and revoked-role denial", asyn
     page.getByRole("heading", { name: "See you next time." }),
   ).toBeVisible();
   await login(page, false, firstPassword);
+  test.info().annotations.push({
+    type: "auth-boundary",
+    description: "s3-superseded-password-submitted",
+  });
   await expect(page.locator("#input-error-username")).toBeVisible();
   expect(
     (await context.cookies(appOrigin)).some(
@@ -1157,6 +1172,10 @@ test("S3 administrator workspace, password change and revoked-role denial", asyn
     ),
   ).toBe(false);
   await login(page, false, finalPassword);
+  test.info().annotations.push({
+    type: "auth-boundary",
+    description: "s3-current-password-submitted",
+  });
   await expect(
     page.getByRole("heading", {
       level: 1,
@@ -1343,7 +1362,7 @@ test("S4 account creation, email activation, company access and reset history", 
     });
     await signIn(memberPassword);
     await expect(
-      member.getByRole("heading", { name: "You’re securely signed in." }),
+      member.getByRole("heading", { name: "My workspace" }),
     ).toBeVisible();
     const recipientCookie = (await recipient.cookies(appOrigin)).find(
       (c) => c.name === "taskspace_session",
@@ -1477,7 +1496,7 @@ test("S4 account creation, email activation, company access and reset history", 
     ).toBe(false);
     await signIn(replacementPassword);
     await expect(
-      member.getByRole("heading", { name: "You’re securely signed in." }),
+      member.getByRole("heading", { name: "My workspace" }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", {

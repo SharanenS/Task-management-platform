@@ -16,6 +16,7 @@ from .coordination import CoordinationService
 from .extensions import ExtensionService
 from .memberships import MembershipService
 from .owner_decisions import OwnerDecisionService
+from .personal_work import PersonalWorkService
 from .projects import ProjectActor, ProjectError, ProjectService
 from .review_fallbacks import ReviewFallbackService
 from .reviews import ReviewService
@@ -79,6 +80,7 @@ def create_app(
     scheduling = SchedulingService(sessions)
     reviews = ReviewService(sessions)
     extensions = ExtensionService(sessions)
+    personal_work = PersonalWorkService(sessions)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     def authority(request, project_access=False):
@@ -371,6 +373,52 @@ def create_app(
             raise
         except Exception:
             raise HTTPException(503, "Authority unavailable") from None
+
+    @app.get("/internal/personal-projects")
+    def personal_projects(request: Request, page: int = 0, search: str = ""):
+        try:
+            return personal_work.projects(authority(request, True), page, search)
+        except ProjectError as error:
+            raise HTTPException(error.status, error.code) from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Service unavailable") from None
+
+    @app.get("/internal/personal-work/{project_id}")
+    def personal_workspace(
+        project_id: str, request: Request, page: int = 0, colleague_page: int = 0
+    ):
+        try:
+            return personal_work.workspace(
+                authority(request, True),
+                lambda ids: task_directory(request, ids),
+                project_id,
+                page,
+                colleague_page,
+            )
+        except ProjectError as error:
+            raise HTTPException(error.status, error.code) from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Service unavailable") from None
+
+    @app.get("/internal/personal-work/{project_id}/tasks/{task_id}")
+    def personal_task(project_id: str, task_id: str, request: Request):
+        try:
+            return personal_work.detail(
+                authority(request, True),
+                lambda ids: task_directory(request, ids),
+                project_id,
+                task_id,
+            )
+        except ProjectError as error:
+            raise HTTPException(error.status, error.code) from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Service unavailable") from None
 
     @app.get("/internal/project-tasks/{project_id}")
     def task_workspace(project_id: str, request: Request, page: int = 0):

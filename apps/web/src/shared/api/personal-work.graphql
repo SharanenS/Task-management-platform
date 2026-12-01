@@ -1,0 +1,74 @@
+fragment PersonalTaskFields on PersonalTask {
+  id
+  title
+  assigneeName
+  status
+  instructions
+  acceptanceCriteria
+  assignedAt
+  requestedStart
+  duration
+  startsAt
+  dueAt
+  originalStartsAt
+  originalDueAt
+  readiness
+  issue
+  progress
+  blocker
+  startedAt
+  completedAt
+  prerequisites {
+    id
+    title
+    assigneeName
+    status
+  }
+}
+query EmployeePersonalWork($id: ID!, $page: Int!, $colleaguePage: Int!) {
+  personalWork(id: $id, page: $page, colleaguePage: $colleaguePage) {
+    project {
+      id
+      name
+      objectives
+      ownerName
+      timezone
+    }
+    isLeader
+    hasMore
+    hasMoreColleagues
+    tasks {
+      ...PersonalTaskFields
+    }
+    colleagues {
+      id
+      title
+      assigneeName
+      status
+    }
+  }
+}
+query EmployeePersonalTask($projectId: ID!, $taskId: ID!) {
+  personalTask(projectId: $projectId, taskId: $taskId) {
+    project {
+      id
+      name
+      timezone
+    }
+    task {
+      ...PersonalTaskFields
+    }
+  }
+}
+
+query EmployeeAssignedProjects($page: Int!, $search: String!) {
+  employeeProjects(page: $page, search: $search) {
+    projects {
+      id
+      name
+      ownerName
+      objectives
+    }
+    hasMore
+  }
+}
