@@ -112,7 +112,7 @@ test.beforeAll(async ({ browser }) => {
     await run.login(employeePage, run.secondary);
     await expect(
       employeePage.getByRole("heading", {
-        name: "You’re securely signed in.",
+        name: "My workspace",
         exact: true,
       }),
     ).toBeVisible();
@@ -226,6 +226,15 @@ test("S8 one employee leads one project and contributes elsewhere without unrela
     ).toHaveCount(0);
     await employeePage
       .getByRole("link", { name: projects[0].name, exact: true })
+      .click();
+    await expect(
+      employeePage.getByRole("heading", {
+        name: projects[0].name,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await employeePage
+      .getByRole("link", { name: "Project membership", exact: true })
       .click();
     await expect(
       employeePage.getByRole("heading", {

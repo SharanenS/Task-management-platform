@@ -20,6 +20,7 @@ from .calendar_schema import CalendarMutation, CalendarQuery
 from .extension_schema import ExtensionMutation, ExtensionQuery
 from .organization_schema import OrganizationMutation, OrganizationQuery
 from .owner_schema import OwnerMutation, OwnerQuery
+from .personal_schema import PersonalWorkQuery
 from .project_schema import ProjectMutation, ProjectQuery
 from .review_schema import CompletionMutation, CompletionQuery
 from .schedule_schema import ScheduleMutation, ScheduleQuery
@@ -133,6 +134,7 @@ class Query(
     ScheduleQuery,
     CompletionQuery,
     ExtensionQuery,
+    PersonalWorkQuery,
 ):
     @strawberry.field
     def viewer(self, info: Info[ActorContext, None]) -> Viewer:
@@ -479,6 +481,12 @@ def create_app(settings=None, verifier=None, transport=None):
                 ) from None
 
         async def projects(command, value):
+            if command in {
+                "personal-work",
+                "personal-task",
+                "personal-projects",
+            } and viewer.company_roles != ["EMPLOYEE"]:
+                raise GraphQLError("Access denied", extensions={"code": "FORBIDDEN"})
             if viewer.company_roles not in [["ADMIN"], ["MANAGER"], ["EMPLOYEE"]] or (
                 command
                 in {
@@ -526,7 +534,38 @@ def create_app(settings=None, verifier=None, transport=None):
                     timeout=20, transport=transport, follow_redirects=False
                 ) as client:
                     headers = {"Authorization": authorization, "X-Service-Key": key}
-                    if command in {
+                    if command == "personal-projects":
+                        response = await client.get(
+                            origin.rstrip("/") + "/internal/personal-projects",
+                            params=value,
+                            headers=headers,
+                        )
+                    elif command in {"personal-work", "personal-task"}:
+                        try:
+                            project_id = str(UUID(value["id"]))
+                            task_id = (
+                                str(UUID(value["task_id"])) if command == "personal-task" else None
+                            )
+                        except (ValueError, TypeError, AttributeError):
+                            raise GraphQLError(
+                                "Work unavailable",
+                                extensions={
+                                    "code": "PROJECT_REJECTED",
+                                    "reason": "personal_task_not_found",
+                                },
+                            ) from None
+                        response = await client.get(
+                            origin.rstrip("/")
+                            + "/internal/personal-work/"
+                            + project_id
+                            + ("/tasks/" + task_id if task_id else ""),
+                            params={
+                                "page": value.get("page", 0),
+                                "colleague_page": value.get("colleague_page", 0),
+                            },
+                            headers=headers,
+                        )
+                    elif command in {
                         "extension-request",
                         "extension-assess",
                         "extension-decide",
@@ -679,6 +718,7 @@ def create_app(settings=None, verifier=None, transport=None):
                     raise GraphQLError("Access denied", extensions={"code": "FORBIDDEN"})
                 if response.status_code in {400, 404, 409, 422}:
                     reasons = {
+                        "personal_task_not_found",
                         "invalid_extension",
                         "extension_not_found",
                         "extension_assignment_changed",

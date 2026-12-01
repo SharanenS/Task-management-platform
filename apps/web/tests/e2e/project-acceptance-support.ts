@@ -48,8 +48,8 @@ export class ProjectAcceptance {
   grants: string[] = [];
   bootstrapId = "";
   boundary = "initialization";
-  diagnosticScope: "s7" | "s8" | "s9" | "s10" | "s11" | "s12" | "s13" | "s14" =
-    "s7";
+  diagnosticScope:
+    "s7" | "s8" | "s9" | "s10" | "s11" | "s12" | "s13" | "s14" | "s15" = "s7";
   receiptPath = resolve(`../../.local/auth/runs/${this.runId}.json`);
   write(status: string, extra: Record<string, unknown> = {}) {
     mkdirSync(resolve("../../.local/auth/runs"), { recursive: true });
@@ -93,9 +93,15 @@ export class ProjectAcceptance {
           signal: AbortSignal.timeout(5000),
         },
       );
-    } catch {
+    } catch (error) {
+      const category =
+        error instanceof DOMException && error.name === "TimeoutError"
+          ? "timeout"
+          : (String(error).match(
+              /\b(EACCES|ECONNRESET|ETIMEDOUT|ECONNREFUSED)\b/,
+            )?.[1] ?? "request_unavailable");
       throw new Error(
-        "Project fixture operator token request did not complete",
+        `Project fixture operator token request did not complete: ${category}`,
       );
     }
     if (!response.ok)
@@ -172,34 +178,43 @@ export class ProjectAcceptance {
     ).toBe(true);
     return value;
   }
+  private containers = new Map<string, string>();
   container(service: string) {
-    const ids = execFileSync(
-      "docker",
-      [
-        "ps",
-        "-q",
-        "--filter",
-        "label=com.docker.compose.project=taskspace-portals-development",
-        "--filter",
-        `label=com.docker.compose.service=${service}`,
-      ],
-      { encoding: "utf8" },
-    )
-      .trim()
-      .split(/\s+/);
+    const cached = this.containers.get(service);
+    const ids = cached
+      ? [cached]
+      : execFileSync(
+          "docker",
+          [
+            "ps",
+            "-q",
+            "--filter",
+            "label=com.docker.compose.project=taskspace-portals-development",
+            "--filter",
+            `label=com.docker.compose.service=${service}`,
+          ],
+          { encoding: "utf8" },
+        )
+          .trim()
+          .split(/\s+/);
     if (ids.length !== 1 || !/^[a-f0-9]{12,64}$/.test(ids[0]))
       throw new Error("Project fixture service ownership ambiguous");
     const item = JSON.parse(
       execFileSync("docker", ["inspect", ids[0]], { encoding: "utf8" }),
     )[0];
     if (
+      !/^[a-f0-9]{64}$/.test(item.Id) ||
+      !item.Id.startsWith(ids[0]) ||
       item.Config.Labels["com.docker.compose.project"] !==
         "taskspace-portals-development" ||
       item.Config.Labels["com.docker.compose.service"] !== service ||
+      !item.State.Running ||
       item.State.Health.Status !== "healthy"
     )
       throw new Error("Project fixture service health/ownership mismatch");
-    return ids[0];
+    // Keep the immutable ID; every use still rechecks ownership and current health.
+    this.containers.set(service, item.Id);
+    return item.Id;
   }
   people(action: string, value?: string) {
     return JSON.parse(

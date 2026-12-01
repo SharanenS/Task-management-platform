@@ -136,6 +136,13 @@ input ChangeTaskInput {
   confirm: Boolean!
 }
 
+type ColleagueTaskSummary {
+  id: ID!
+  title: String!
+  assigneeName: String
+  status: String!
+}
+
 input CommitTaskScheduleInput {
   projectId: ID!
   previewId: ID!
@@ -276,6 +283,11 @@ input DecideExtensionInput {
 type EmployeeChoice {
   id: ID!
   displayName: String!
+}
+
+type EmployeeProjectList {
+  projects: [ProjectRecord!]!
+  hasMore: Boolean!
 }
 
 input ExecuteTaskInput {
@@ -492,6 +504,43 @@ type OwnerOversight {
   hasMore: Boolean!
 }
 
+type PersonalTask {
+  id: ID!
+  title: String!
+  assigneeName: String
+  status: String!
+  instructions: String!
+  acceptanceCriteria: String!
+  assignedAt: String!
+  requestedStart: String
+  duration: Int
+  startsAt: String
+  dueAt: String
+  originalStartsAt: String
+  originalDueAt: String
+  readiness: String!
+  issue: String
+  prerequisites: [ColleagueTaskSummary!]!
+  progress: Int
+  blocker: String
+  startedAt: String
+  completedAt: String
+}
+
+type PersonalTaskDetail {
+  project: ProjectRecord!
+  task: PersonalTask!
+}
+
+type PersonalWorkWorkspace {
+  project: ProjectRecord!
+  isLeader: Boolean!
+  hasMore: Boolean!
+  hasMoreColleagues: Boolean!
+  tasks: [PersonalTask!]!
+  colleagues: [ColleagueTaskSummary!]!
+}
+
 input PreviewOwnerDeadlineInput {
   projectId: ID!
   escalationId: ID!
@@ -638,6 +687,9 @@ type Query {
   projectSchedule(id: ID!): ScheduleWorkspace!
   projectReviews(id: ID!, page: Int! = 0): CompletionWorkspace!
   projectExtensions(id: ID!, page: Int! = 0): ExtensionWorkspace!
+  employeeProjects(page: Int! = 0, search: String! = ""): EmployeeProjectList!
+  personalWork(id: ID!, page: Int! = 0, colleaguePage: Int! = 0): PersonalWorkWorkspace!
+  personalTask(projectId: ID!, taskId: ID!): PersonalTaskDetail!
   viewer: Viewer!
   adminWorkspace: AdminWorkspace!
   accountAdministration(page: Int! = 0): AccountAdministration!
