@@ -399,7 +399,15 @@ test("S15 existing started work shows own progress without inferring completion"
       await page.goto(`/employee/projects/${project.id}/tasks/${id}`);
       await expect(page.getByText("35%", { exact: true })).toBeVisible();
       await expect(
-        page.getByText(`Private S15 blocker ${run.runId}`, { exact: true }),
+        page
+          .locator("section")
+          .filter({
+            has: page.getByRole("heading", {
+              name: "Task details",
+              exact: true,
+            }),
+          })
+          .getByText(`Private S15 blocker ${run.runId}`, { exact: true }),
       ).toBeVisible();
       const detail = await run.graphql(
         leader,

@@ -1,4 +1,4 @@
-"""Apply S15 only after approval; existing schema, three scoped services, no new migration."""
+"""Apply approved employee portal changes to three services without a new migration."""
 
 import argparse
 import importlib.util

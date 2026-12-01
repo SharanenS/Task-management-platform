@@ -62,6 +62,36 @@ class RepositoryStructureTests(unittest.TestCase):
             any("S1 independent" in e for e in structure.check_repository(self.fixture))
         )
 
+    def test_execution_acceptance_cannot_be_omitted(self) -> None:
+        runner = self.fixture / "scripts/run-s1-acceptance.py"
+        runner.write_text(
+            runner.read_text(encoding="utf-8").replace(
+                'specs.append("tests/e2e/employee-execution.spec.ts")', "pass"
+            ),
+            encoding="utf-8",
+        )
+        self.assertTrue(
+            any(
+                "S16 employee execution browser" in e
+                for e in structure.check_repository(self.fixture)
+            )
+        )
+
+    def test_execution_source_gate_cannot_be_omitted(self) -> None:
+        ci = self.fixture / ".github/workflows/ci.yml"
+        ci.write_text(
+            ci.read_text(encoding="utf-8").replace(
+                "python scripts/run-s16-source-checks.py", "echo omitted"
+            ),
+            encoding="utf-8",
+        )
+        self.assertTrue(
+            any(
+                "S16 employee execution source" in e
+                for e in structure.check_repository(self.fixture)
+            )
+        )
+
     def test_employee_acceptance_cannot_be_omitted(self) -> None:
         runner = self.fixture / "scripts/run-s1-acceptance.py"
         runner.write_text(

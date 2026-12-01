@@ -13,6 +13,7 @@ import {
   type PersonalTaskFieldsFragment,
 } from "@/shared/api/generated";
 import { scheduleTime } from "@/project-workspace/schedule-time";
+import { EmployeeExecutionForm } from "./execution-form";
 
 const pageNumber = (value?: string) =>
   value && /^\d{1,5}$/.test(value) && Number(value) <= 10000
@@ -333,6 +334,11 @@ export async function EmployeeTaskDetail({
     return unavailable(error);
   }
   const task = data.task;
+  const execution = {
+    project: { id: data.project.id, version: data.project.version },
+    version: data.version,
+    task: { id: task.id, progress: task.progress, blocker: task.blocker },
+  };
   return (
     <>
       <Link href={`/employee/projects/${id}`}>Back to my project work</Link>
@@ -362,6 +368,123 @@ export async function EmployeeTaskDetail({
             <h3>Your recorded blocker</h3>
             <p className="employee-copy">{task.blocker}</p>
           </>
+        )}
+      </section>
+      <section className="employee-panel" aria-labelledby="task-execution">
+        <h2 id="task-execution">My work updates</h2>
+        {task.status === "PENDING" &&
+          (data.canAct ? (
+            <EmployeeExecutionForm
+              key={`start-${data.version}`}
+              detail={execution}
+              action="START"
+            />
+          ) : (
+            <p>
+              A known schedule, reached start date and completed prerequisites
+              are required before you can start.
+            </p>
+          ))}
+        {task.status === "IN_PROGRESS" && data.canAct && (
+          <>
+            <EmployeeExecutionForm
+              key={`progress-${data.version}`}
+              detail={execution}
+              action="PROGRESS"
+            />
+            <EmployeeExecutionForm
+              key={`submit-${data.version}`}
+              detail={execution}
+              action="SUBMIT"
+            />
+          </>
+        )}
+        {task.status === "AWAITING_REVIEW" && (
+          <p role="status">
+            Your completion submission is awaiting review. Work remains
+            unapproved until a review decision is recorded.
+          </p>
+        )}
+        {task.status === "COMPLETED" && (
+          <p role="status">
+            Completion has been approved. Your recorded progress and planned
+            dates remain separate from that decision.
+          </p>
+        )}
+        <h3>Your recent updates</h3>
+        {!data.workHistory.length ? (
+          <p>No work updates recorded yet.</p>
+        ) : (
+          <ol className="employee-history">
+            {data.workHistory.map((update) => (
+              <li key={update.id}>
+                <strong>
+                  {labels[update.status] ?? update.status} · {update.progress}%
+                </strong>
+                <p>{scheduleTime(update.createdAt, data.project.timezone)}</p>
+                <p className="employee-copy">{update.note}</p>
+                {update.blocker && (
+                  <p className="employee-copy">Blocker: {update.blocker}</p>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+        {data.hasMoreHistory && (
+          <p>
+            Showing the latest 25 updates. Earlier updates remain in the project
+            history.
+          </p>
+        )}
+      </section>
+      <section className="employee-panel" aria-labelledby="my-submissions">
+        <h2 id="my-submissions">My submissions and feedback</h2>
+        {!data.submissions.length ? (
+          <p>No completion submissions yet.</p>
+        ) : (
+          <ol className="employee-history">
+            {data.submissions.map((submission) => (
+              <li key={submission.id}>
+                <strong>
+                  {submission.pending
+                    ? "Awaiting review"
+                    : submission.decision?.outcome === "RETURN"
+                      ? "Returned for changes"
+                      : "Completion approved"}
+                </strong>
+                <p>
+                  Submitted:{" "}
+                  {scheduleTime(submission.submittedAt, data.project.timezone)}
+                </p>
+                <p className="employee-copy">{submission.summary}</p>
+                {submission.decision && (
+                  <>
+                    <p>
+                      Reviewed by {submission.decision.actorName} ·{" "}
+                      {scheduleTime(
+                        submission.decision.decidedAt,
+                        data.project.timezone,
+                      )}
+                    </p>
+                    <p className="employee-copy">
+                      {submission.decision.feedback}
+                    </p>
+                    {submission.decision.selfApproval && (
+                      <p>
+                        Explicit contextual leader self-approval was recorded.
+                      </p>
+                    )}
+                  </>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+        {data.hasMoreSubmissions && (
+          <p>
+            Showing the latest 25 submissions for this assignment. Earlier
+            submissions remain retained.
+          </p>
         )}
       </section>
       <section className="employee-panel">

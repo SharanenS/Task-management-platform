@@ -50,13 +50,40 @@ query EmployeePersonalWork($id: ID!, $page: Int!, $colleaguePage: Int!) {
 }
 query EmployeePersonalTask($projectId: ID!, $taskId: ID!) {
   personalTask(projectId: $projectId, taskId: $taskId) {
+    version
+    canAct
+    hasMoreHistory
+    hasMoreSubmissions
     project {
       id
       name
+      version
       timezone
     }
     task {
       ...PersonalTaskFields
+    }
+    workHistory {
+      id
+      action
+      note
+      createdAt
+      progress
+      blocker
+      status
+    }
+    submissions {
+      id
+      summary
+      submittedAt
+      pending
+      decision {
+        actorName
+        outcome
+        feedback
+        selfApproval
+        decidedAt
+      }
     }
   }
 }

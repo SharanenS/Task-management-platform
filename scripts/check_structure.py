@@ -17,6 +17,10 @@ LEGACY_JOBS = (
     "reliability-and-recovery",
 )
 REQUIRED_FILES = (
+    "scripts/run-s16-source-checks.py",
+    "apps/web/tests/e2e/employee-execution.spec.ts",
+    "apps/web/src/portals/employee/execution-form.tsx",
+    "tests/projects/test_employee_execution.py",
     "scripts/employee-workspace-development.py",
     "scripts/run-s15-source-checks.py",
     "services/project-work/project_work/personal_work.py",
@@ -230,6 +234,10 @@ def check_repository(root: Path) -> list[str]:
         errors.append("S8 membership browser acceptance is missing from full lifecycle")
     if 'specs.append("tests/e2e/manager-projects.spec.ts")' not in runner_source:
         errors.append("S7 project browser acceptance is missing from full lifecycle")
+    if 'specs.append("tests/e2e/employee-execution.spec.ts")' not in runner_source:
+        errors.append("S16 employee execution browser acceptance is missing")
+    if "python scripts/run-s16-source-checks.py" not in ci_source:
+        errors.append("S16 employee execution source acceptance is missing")
     core_pattern = (
         "protected entry and responsive sign-in|invalid sign-in is rejected|",
         "valid sign-in, cookie privacy|callback tampering and cross-origin authentication|",

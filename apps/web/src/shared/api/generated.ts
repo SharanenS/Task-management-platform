@@ -831,7 +831,11 @@ export type EmployeePersonalTaskQueryVariables = Exact<{
 
 export type EmployeePersonalTaskQuery = {
   personalTask: {
-    project: { id: string; name: string; timezone: string };
+    version: number;
+    canAct: boolean;
+    hasMoreHistory: boolean;
+    hasMoreSubmissions: boolean;
+    project: { id: string; name: string; version: number; timezone: string };
     task: {
       id: string;
       title: string;
@@ -859,6 +863,28 @@ export type EmployeePersonalTaskQuery = {
         status: string;
       }>;
     };
+    workHistory: Array<{
+      id: string;
+      action: string;
+      note: string;
+      createdAt: string;
+      progress: number;
+      blocker: string | null;
+      status: string;
+    }>;
+    submissions: Array<{
+      id: string;
+      summary: string;
+      submittedAt: string;
+      pending: boolean;
+      decision: {
+        actorName: string;
+        outcome: string;
+        feedback: string;
+        selfApproval: boolean;
+        decidedAt: string;
+      } | null;
+    }>;
   };
 };
 
@@ -4177,6 +4203,16 @@ export const EmployeePersonalTaskDocument = {
             selectionSet: {
               kind: "SelectionSet",
               selections: [
+                { kind: "Field", name: { kind: "Name", value: "version" } },
+                { kind: "Field", name: { kind: "Name", value: "canAct" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "hasMoreHistory" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "hasMoreSubmissions" },
+                },
                 {
                   kind: "Field",
                   name: { kind: "Name", value: "project" },
@@ -4185,6 +4221,10 @@ export const EmployeePersonalTaskDocument = {
                     selections: [
                       { kind: "Field", name: { kind: "Name", value: "id" } },
                       { kind: "Field", name: { kind: "Name", value: "name" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "version" },
+                      },
                       {
                         kind: "Field",
                         name: { kind: "Name", value: "timezone" },
@@ -4201,6 +4241,88 @@ export const EmployeePersonalTaskDocument = {
                       {
                         kind: "FragmentSpread",
                         name: { kind: "Name", value: "PersonalTaskFields" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "workHistory" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "action" },
+                      },
+                      { kind: "Field", name: { kind: "Name", value: "note" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "createdAt" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "progress" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "blocker" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "status" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "submissions" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "summary" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "submittedAt" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "pending" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "decision" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "actorName" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "outcome" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "feedback" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "selfApproval" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "decidedAt" },
+                            },
+                          ],
+                        },
                       },
                     ],
                   },

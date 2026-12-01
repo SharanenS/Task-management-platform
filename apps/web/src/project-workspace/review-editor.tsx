@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ProjectReviewsQuery } from "@/shared/api/generated";
 
 type Workspace = ProjectReviewsQuery["projectReviews"];
@@ -18,6 +18,7 @@ export function ReviewEditor({
   submissionId?: string;
 }) {
   const [pending, setPending] = useState(false);
+  const formId = useId();
   const [message, setMessage] = useState("");
   const [requestId, setRequestId] = useState("");
   const [outcome, setOutcome] = useState("APPROVE");
@@ -97,16 +98,17 @@ export function ReviewEditor({
       <fieldset disabled={pending}>
         <legend>{labels[action]}</legend>
         {action === "DECIDE" && (
-          <label>
-            Decision
+          <>
+            <label htmlFor={`${formId}-decision`}>Decision</label>
             <select
+              id={`${formId}-decision`}
               value={outcome}
               onChange={(e) => setOutcome(e.target.value)}
             >
               <option value="APPROVE">Approve completion</option>
               <option value="RETURN">Return for changes</option>
             </select>
-          </label>
+          </>
         )}
         {action === "PROGRESS" && (
           <>

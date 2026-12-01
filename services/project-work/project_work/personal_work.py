@@ -4,7 +4,17 @@ import json
 
 from sqlalchemy import func, select
 
-from .models import Project, ProjectMember, TaskAssignment, TaskExecution, TaskSchedule, WorkTask
+from .models import (
+    Project,
+    ProjectMember,
+    TaskAssignment,
+    TaskChange,
+    TaskExecution,
+    TaskReviewDecision,
+    TaskSchedule,
+    TaskSubmission,
+    WorkTask,
+)
 from .projects import ProjectError, identifier, project_view, utc
 from .scheduling import SchedulingService
 
@@ -40,7 +50,10 @@ class PersonalWorkService:
                 .offset(page * 25)
                 .limit(26)
             ).all()
-            return {"projects": [project_view(r) for r in rows[:25]], "has_more": len(rows) > 25}
+            return {
+                "projects": [project_view(r) for r in rows[:25]],
+                "has_more": len(rows) > 25,
+            }
 
     def scope(self, session, authority, project_id):
         actor, project, leader, _ = self.tasks.scope(session, authority, project_id)
@@ -156,9 +169,87 @@ class PersonalWorkService:
                 or assignment.account_id != actor.account_id
             ):
                 raise ProjectError("personal_task_not_found", 404)
+            personal = self.personal(
+                session, task, actor, project, self.results(session, project, directory)
+            )
             return {
                 "project": project_view(project),
-                "task": self.personal(
-                    session, task, actor, project, self.results(session, project, directory)
-                ),
+                "task": personal,
+                "version": task.version,
+                "can_act": task.status == "IN_PROGRESS"
+                or (task.status == "PENDING" and personal["readiness"] == "READY"),
+                **self.execution_history(session, task, actor, assignment),
             }
+
+    def execution_history(self, session, task, actor, assignment):
+        # Called only after exact current-assignee authorization; never used for peer summaries.
+        changes = session.scalars(
+            select(TaskChange)
+            .where(
+                TaskChange.task_id == task.id,
+                TaskChange.actor_id == actor.account_id,
+                TaskChange.action.in_(["START", "PROGRESS", "SUBMIT"]),
+            )
+            .order_by(TaskChange.task_version.desc())
+            .limit(26)
+        ).all()
+        submissions = session.scalars(
+            select(TaskSubmission)
+            .where(
+                TaskSubmission.task_id == task.id,
+                TaskSubmission.assignment_id == assignment.id,
+                TaskSubmission.submitter_id == actor.account_id,
+            )
+            .order_by(TaskSubmission.task_version.desc())
+            .limit(26)
+        ).all()
+        decisions = {
+            r.submission_id: r
+            for r in session.scalars(
+                select(TaskReviewDecision).where(
+                    TaskReviewDecision.submission_id.in_([r.id for r in submissions[:25]])
+                )
+            )
+        }
+        history = []
+        for row in changes[:25]:
+            snapshot = json.loads(row.after)
+            history.append(
+                {
+                    "id": row.id,
+                    "action": row.action,
+                    "note": row.reason,
+                    "actor_name": row.actor_name,
+                    "created_at": utc(row.created_at),
+                    "progress": snapshot["progress"],
+                    "blocker": snapshot["blocker"],
+                    "status": snapshot["status"],
+                }
+            )
+        own_submissions = []
+        for row in submissions[:25]:
+            decision = decisions.get(row.id)
+            own_submissions.append(
+                {
+                    "id": row.id,
+                    "summary": row.summary,
+                    "submitted_at": utc(row.submitted_at),
+                    "pending": row.closed_at is None,
+                    "decision": {
+                        "actor_name": decision.actor_name,
+                        "outcome": decision.outcome,
+                        "feedback": decision.feedback,
+                        "self_approval": decision.self_approval,
+                        "fallback_id": decision.fallback_id,
+                        "decided_at": utc(decision.decided_at),
+                    }
+                    if decision
+                    else None,
+                }
+            )
+        return {
+            "work_history": history,
+            "submissions": own_submissions,
+            "has_more_history": len(changes) > 25,
+            "has_more_submissions": len(submissions) > 25,
+        }

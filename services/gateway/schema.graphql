@@ -504,6 +504,14 @@ type OwnerOversight {
   hasMore: Boolean!
 }
 
+type PersonalSubmission {
+  id: ID!
+  summary: String!
+  submittedAt: String!
+  pending: Boolean!
+  decision: CompletionDecision
+}
+
 type PersonalTask {
   id: ID!
   title: String!
@@ -530,6 +538,12 @@ type PersonalTask {
 type PersonalTaskDetail {
   project: ProjectRecord!
   task: PersonalTask!
+  version: Int!
+  canAct: Boolean!
+  workHistory: [WorkUpdate!]!
+  submissions: [PersonalSubmission!]!
+  hasMoreHistory: Boolean!
+  hasMoreSubmissions: Boolean!
 }
 
 type PersonalWorkWorkspace {
