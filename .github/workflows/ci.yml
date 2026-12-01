@@ -472,7 +472,7 @@ jobs:
         run: python scripts/review-development.py up --apply-migration
       - name: Apply isolated S14 extension runtime
         run: python scripts/extension-development.py up --apply-migration
-      - name: Apply isolated S15 employee workspace
+      - name: Apply isolated employee workspace and execution
         run: python scripts/employee-workspace-development.py up
       - name: Verify PostgreSQL extensions and scoped cleanup
         if: matrix.suite == 'desktop'
@@ -567,6 +567,7 @@ jobs:
           python scripts/run-s13-source-checks.py
           python scripts/run-s14-source-checks.py
           python scripts/run-s15-source-checks.py
+          python scripts/run-s16-source-checks.py
       - name: Audit new service dependency locks
         run: |
           pip-audit --no-deps --disable-pip -r services/gateway/requirements.lock

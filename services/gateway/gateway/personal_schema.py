@@ -4,6 +4,7 @@ import strawberry
 from strawberry.types import Info
 
 from .project_schema import ProjectRecord
+from .review_schema import CompletionDecision, WorkUpdate
 
 
 @strawberry.type
@@ -40,7 +41,10 @@ class PersonalTask:
 
 def personal(value):
     return PersonalTask(
-        **{**value, "prerequisites": [ColleagueTaskSummary(**r) for r in value["prerequisites"]]}
+        **{
+            **value,
+            "prerequisites": [ColleagueTaskSummary(**r) for r in value["prerequisites"]],
+        }
     )
 
 
@@ -55,9 +59,24 @@ class PersonalWorkWorkspace:
 
 
 @strawberry.type
+class PersonalSubmission:
+    id: strawberry.ID
+    summary: str
+    submitted_at: str
+    pending: bool
+    decision: CompletionDecision | None
+
+
+@strawberry.type
 class PersonalTaskDetail:
     project: ProjectRecord
     task: PersonalTask
+    version: int
+    can_act: bool
+    work_history: list[WorkUpdate]
+    submissions: list[PersonalSubmission]
+    has_more_history: bool
+    has_more_submissions: bool
 
 
 @strawberry.type
@@ -74,7 +93,8 @@ class PersonalWorkQuery:
     ) -> EmployeeProjectList:
         value = await info.context.projects("personal-projects", {"page": page, "search": search})
         return EmployeeProjectList(
-            projects=[ProjectRecord(**r) for r in value["projects"]], has_more=value["has_more"]
+            projects=[ProjectRecord(**r) for r in value["projects"]],
+            has_more=value["has_more"],
         )
 
     @strawberry.field
@@ -82,7 +102,8 @@ class PersonalWorkQuery:
         self, info: Info, id: strawberry.ID, page: int = 0, colleague_page: int = 0
     ) -> PersonalWorkWorkspace:
         value = await info.context.projects(
-            "personal-work", {"id": str(id), "page": page, "colleague_page": colleague_page}
+            "personal-work",
+            {"id": str(id), "page": page, "colleague_page": colleague_page},
         )
         return PersonalWorkWorkspace(
             **{
@@ -101,5 +122,21 @@ class PersonalWorkQuery:
             "personal-task", {"id": str(project_id), "task_id": str(task_id)}
         )
         return PersonalTaskDetail(
-            project=ProjectRecord(**value["project"]), task=personal(value["task"])
+            **{
+                **value,
+                "project": ProjectRecord(**value["project"]),
+                "task": personal(value["task"]),
+                "work_history": [WorkUpdate(**r) for r in value["work_history"]],
+                "submissions": [
+                    PersonalSubmission(
+                        **{
+                            **r,
+                            "decision": CompletionDecision(**r["decision"])
+                            if r["decision"]
+                            else None,
+                        }
+                    )
+                    for r in value["submissions"]
+                ],
+            }
         )

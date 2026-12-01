@@ -4,13 +4,13 @@ Taskspace is being rebuilt as a portal-oriented corporate project and employee
 management platform using Next.js, React, TypeScript, Python, FastAPI, Strawberry
 GraphQL, PostgreSQL, Keycloak, Redis, RabbitMQ and Celery where required.
 
-S0 through S14 are merged. S14 PR-head CI run 44 passed; its merge is 90098f0.
-S15 source work adds the employee workspace, assigned projects, personal task
-schedule/readiness and strictly public colleague summaries. Source checks and all six employee cases on desktop/tablet/mobile passed;
-retained checks and scoped cleanup are verified. Local work is ready for manual
-staging. Owner review and remote S15 CI remain pending; S15 stays in progress.
-See [S15 verification](docs/s15-verification.md) and the
-[personal-work contract](docs/s15-personal-work-contract.md).
+S0 through S15 are merged. S15 PR-head CI run 47 passed; its merge is 40bbd36.
+S16 source work adds employee start, progress/blockers and completion submission,
+with retained own review feedback and strict assignee-only commands. Source checks and
+12 execution/15 retained browser cases and scoped cleanup passed. Local S16 work
+is ready for manual review/staging; owner review and remote S16 CI remain pending.
+See [S16 verification](docs/s16-verification.md) and the
+[execution contract](docs/s16-execution-contract.md).
 Gmail remains configured as dailygotasks@gmail.com; owner decisions and coordination send no email.
 The calendar form detects local time automatically; see [calendar entry](docs/calendar-local-time.md).
 

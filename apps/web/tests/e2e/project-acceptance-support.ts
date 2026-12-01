@@ -49,7 +49,8 @@ export class ProjectAcceptance {
   bootstrapId = "";
   boundary = "initialization";
   diagnosticScope:
-    "s7" | "s8" | "s9" | "s10" | "s11" | "s12" | "s13" | "s14" | "s15" = "s7";
+    "s7" | "s8" | "s9" | "s10" | "s11" | "s12" | "s13" | "s14" | "s15" | "s16" =
+    "s7";
   receiptPath = resolve(`../../.local/auth/runs/${this.runId}.json`);
   write(status: string, extra: Record<string, unknown> = {}) {
     mkdirSync(resolve("../../.local/auth/runs"), { recursive: true });
@@ -492,7 +493,7 @@ export class ProjectAcceptance {
       await client.quit();
     }
   }
-  diagnostic(error: unknown, project: string) {
+  diagnostic(error: unknown, project: string, stage = this.boundary) {
     let message =
       error instanceof Error ? error.message : "Project boundary failed";
     for (const secret of [
@@ -520,7 +521,7 @@ export class ProjectAcceptance {
       resolve(
         `../../test-results/reports/${this.diagnosticScope}/${this.runId}-${randomUUID()}.json`,
       ),
-      JSON.stringify({ stage: this.boundary, project, message }, null, 2),
+      JSON.stringify({ stage, project, message }, null, 2),
     );
   }
   checkpoint(project: string) {

@@ -5,6 +5,70 @@
   background: #f3f6fa;
   color: #17243b;
 }
+.employee-form {
+  margin-block: 1.5rem;
+}
+.employee-form fieldset {
+  display: grid;
+  gap: 1rem;
+  border: 1px solid #c7d7e3;
+  border-radius: 0.7rem;
+  padding: 1.25rem;
+  min-width: 0;
+}
+.employee-form legend {
+  font-weight: 700;
+  padding-inline: 0.4rem;
+}
+.employee-form label {
+  display: grid;
+  gap: 0.5rem;
+}
+.employee-form input[type="number"],
+.employee-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #70879d;
+  border-radius: 0.4rem;
+  padding: 0.7rem;
+  font: inherit;
+  background: white;
+  color: inherit;
+}
+.employee-form textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+.employee-form .employee-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.employee-form button {
+  padding: 0.75rem 1rem;
+  border: 1px solid #204963;
+  border-radius: 0.45rem;
+  background: #204963;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+.employee-form button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.employee-form :focus-visible {
+  outline: 3px solid #12748b;
+  outline-offset: 3px;
+}
+.employee-history {
+  padding-left: 1.5rem;
+}
+.employee-history li {
+  border-bottom: 1px solid #dce5ee;
+  padding-block: 1rem;
+  overflow-wrap: anywhere;
+}
 .employee-sidebar {
   background: #142137;
   color: #dbeaf2;
