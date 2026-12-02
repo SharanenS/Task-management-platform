@@ -1,0 +1,251 @@
+.hr-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  background: #f3f6fa;
+  color: #17243b;
+}
+.hr-shell * {
+  box-sizing: border-box;
+}
+.hr-shell aside {
+  background: #14253b;
+  color: #dce9f1;
+  padding: 2rem 1.25rem;
+}
+.hr-brand {
+  display: block;
+  color: #fff;
+  text-decoration: none;
+  font-size: 1.5rem;
+  font-weight: 650;
+  margin-bottom: 2.5rem;
+}
+.hr-brand span {
+  display: block;
+  color: #83d7e2;
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  margin-top: 0.5rem;
+}
+.hr-shell aside nav {
+  display: grid;
+  gap: 0.5rem;
+}
+.hr-shell aside nav a {
+  color: #dce9f1;
+  padding: 0.85rem;
+  border-radius: 0.5rem;
+  text-decoration: none;
+}
+.hr-shell aside nav a[aria-current] {
+  background: #244258;
+  color: #a2eaf0;
+}
+.hr-shell aside p {
+  color: #9eb5c8;
+  font-size: 0.85rem;
+  line-height: 1.8;
+  margin-top: 3rem;
+}
+.hr-body {
+  min-width: 0;
+}
+.hr-body > header {
+  background: white;
+  border-bottom: 1px solid #dae3ed;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 2rem;
+}
+.hr-body > header span {
+  display: block;
+  color: #5b7288;
+  font-size: 0.7rem;
+  margin-top: 0.25rem;
+}
+.hr-body main {
+  padding: 2rem;
+  max-width: 90rem;
+  margin: auto;
+}
+.hr-shell h1 {
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  letter-spacing: -0.03em;
+  font-weight: 650;
+  margin: 0.7rem 0;
+}
+.hr-shell h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.hr-shell h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.hr-shell p {
+  line-height: 1.65;
+}
+.hr-shell a {
+  color: #1e5a75;
+}
+.hr-kicker {
+  letter-spacing: 0.16em;
+  font-size: 0.7rem;
+  color: #356b80;
+}
+.hr-panel {
+  background: white;
+  border: 1px solid #d5e0eb;
+  padding: 1.5rem;
+  border-radius: 0.85rem;
+  box-shadow: 0 3px 12px #14253b06;
+  margin: 1.2rem 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hr-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.hr-panel fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.hr-panel legend {
+  padding: 0;
+  margin-bottom: 1rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.hr-panel label {
+  display: block;
+  margin-bottom: 0.45rem;
+}
+.hr-panel input:not([type="checkbox"]),
+.hr-panel select {
+  width: 100%;
+  border: 1px solid #8fa6b8;
+  border-radius: 0.4rem;
+  padding: 0.7rem;
+  font: inherit;
+  background: #fff;
+  color: inherit;
+}
+.hr-panel input[type="checkbox"] {
+  margin-right: 0.6rem;
+}
+.hr-shell button {
+  border: 1px solid #29516a;
+  border-radius: 0.45rem;
+  background: #24556c;
+  color: #fff;
+  padding: 0.7rem 1rem;
+  font: inherit;
+  cursor: pointer;
+}
+.hr-shell button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.hr-shell button.hr-secondary {
+  background: white;
+  color: #24556c;
+}
+.hr-shell :is(button, a, input, select):focus-visible {
+  outline: 3px solid #4dbace;
+  outline-offset: 3px;
+}
+.hr-search {
+  display: flex;
+  align-items: end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.hr-search > div {
+  flex: 1 1 15rem;
+}
+.hr-pages {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-block: 1rem;
+}
+.hr-directory {
+  display: grid;
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+}
+.hr-directory li {
+  border-bottom: 1px solid #e0e7ed;
+  padding-bottom: 1rem;
+}
+.hr-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.hr-facts dt {
+  color: #557086;
+  font-size: 0.8rem;
+}
+.hr-facts dd {
+  margin: 0.35rem 0;
+  overflow-wrap: anywhere;
+}
+.hr-notice {
+  padding: 1rem;
+  background: #e7f3f5;
+  border-left: 3px solid #489aab;
+}
+.hr-skip {
+  position: fixed;
+  top: -5rem;
+  left: 1rem;
+  z-index: 20;
+  background: white;
+  padding: 1rem;
+}
+.hr-skip:focus {
+  top: 1rem;
+}
+@media (max-width: 800px) {
+  .hr-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hr-shell aside {
+    padding: 1rem;
+  }
+  .hr-brand {
+    margin-bottom: 1rem;
+  }
+  .hr-shell aside nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .hr-shell aside p {
+    display: none;
+  }
+  .hr-body main {
+    padding: 1rem;
+  }
+  .hr-body > header {
+    padding: 1rem;
+  }
+  .hr-grid,
+  .hr-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hr-panel {
+    padding: 1rem;
+  }
+}

@@ -159,6 +159,20 @@ export type FollowUpCoordinationInput = {
   version: number;
 };
 
+export type HrEmploymentInput = {
+  action: string;
+  active?: boolean | null | undefined;
+  confirm: boolean;
+  departmentId?: string | number | null | undefined;
+  entityId?: string | number | null | undefined;
+  jobTitleId?: string | number | null | undefined;
+  kind?: string | null | undefined;
+  managerId?: string | number | null | undefined;
+  name?: string | null | undefined;
+  requestId: string | number;
+  version?: number | null | undefined;
+};
+
 export type OrganizationChangeInput = {
   accountId?: string | number | null | undefined;
   action: string;
@@ -580,6 +594,96 @@ export type ReviewCompletionMutationVariables = Exact<{
 
 export type ReviewCompletionMutation = {
   reviewCompletion: { taskId: string; version: number; projectVersion: number };
+};
+
+export type HrEmployeeFieldsFragment = {
+  id: string;
+  displayName: string;
+  active: boolean;
+  version: number;
+  departmentId: string | null;
+  departmentName: string | null;
+  jobTitleId: string | null;
+  jobTitleName: string | null;
+  managerId: string | null;
+  managerName: string | null;
+};
+
+export type HrEmploymentWorkspaceQueryVariables = Exact<{
+  page: number;
+  search: string;
+  choicePage: number;
+  choiceSearch: string;
+  unitPage: number;
+}>;
+
+export type HrEmploymentWorkspaceQuery = {
+  hrWorkspace: {
+    hasMore: boolean;
+    hasMoreUnits: boolean;
+    hasMoreChoices: boolean;
+    hasMoreHistory: boolean;
+    employees: Array<{
+      id: string;
+      displayName: string;
+      active: boolean;
+      version: number;
+      departmentId: string | null;
+      departmentName: string | null;
+      jobTitleId: string | null;
+      jobTitleName: string | null;
+      managerId: string | null;
+      managerName: string | null;
+    }>;
+    departments: Array<{
+      id: string;
+      name: string;
+      active: boolean;
+      version: number;
+    }>;
+    jobTitles: Array<{
+      id: string;
+      name: string;
+      active: boolean;
+      version: number;
+    }>;
+    managerOptions: Array<{ id: string; displayName: string }>;
+    history: Array<{
+      id: string;
+      action: string;
+      entityKind: string;
+      entityName: string;
+      actorName: string;
+      createdAt: string;
+    }>;
+  };
+};
+
+export type HrEmploymentProfileQueryVariables = Exact<{
+  id: string | number;
+}>;
+
+export type HrEmploymentProfileQuery = {
+  hrEmployee: {
+    id: string;
+    displayName: string;
+    active: boolean;
+    version: number;
+    departmentId: string | null;
+    departmentName: string | null;
+    jobTitleId: string | null;
+    jobTitleName: string | null;
+    managerId: string | null;
+    managerName: string | null;
+  };
+};
+
+export type ChangeHrEmploymentMutationVariables = Exact<{
+  input: HrEmploymentInput;
+}>;
+
+export type ChangeHrEmploymentMutation = {
+  changeHrEmployment: { entityId: string; state: string };
 };
 
 export type OrganizationWorkspaceQueryVariables = Exact<{
@@ -1718,6 +1822,34 @@ export const CalendarConfigurationFieldsFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<CalendarConfigurationFieldsFragment, unknown>;
+export const HrEmployeeFieldsFragmentDoc = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "HrEmployeeFields" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "HrEmployee" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "displayName" } },
+          { kind: "Field", name: { kind: "Name", value: "active" } },
+          { kind: "Field", name: { kind: "Name", value: "version" } },
+          { kind: "Field", name: { kind: "Name", value: "departmentId" } },
+          { kind: "Field", name: { kind: "Name", value: "departmentName" } },
+          { kind: "Field", name: { kind: "Name", value: "jobTitleId" } },
+          { kind: "Field", name: { kind: "Name", value: "jobTitleName" } },
+          { kind: "Field", name: { kind: "Name", value: "managerId" } },
+          { kind: "Field", name: { kind: "Name", value: "managerName" } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<HrEmployeeFieldsFragment, unknown>;
 export const PersonalTaskFieldsFragmentDoc = {
   kind: "Document",
   definitions: [
@@ -3205,6 +3337,395 @@ export const ReviewCompletionDocument = {
 } as unknown as DocumentNode<
   ReviewCompletionMutation,
   ReviewCompletionMutationVariables
+>;
+export const HrEmploymentWorkspaceDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "HrEmploymentWorkspace" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "page" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "search" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "String" },
+            },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "choicePage" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "choiceSearch" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "String" },
+            },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "unitPage" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "hrWorkspace" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "page" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "page" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "search" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "search" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "choicePage" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "choicePage" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "choiceSearch" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "choiceSearch" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "unitPage" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "unitPage" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "employees" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "HrEmployeeFields" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "departments" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      { kind: "Field", name: { kind: "Name", value: "name" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "active" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "version" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "jobTitles" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      { kind: "Field", name: { kind: "Name", value: "name" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "active" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "version" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "managerOptions" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "displayName" },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "history" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "action" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "entityKind" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "entityName" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "actorName" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "createdAt" },
+                      },
+                    ],
+                  },
+                },
+                { kind: "Field", name: { kind: "Name", value: "hasMore" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "hasMoreUnits" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "hasMoreChoices" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "hasMoreHistory" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "HrEmployeeFields" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "HrEmployee" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "displayName" } },
+          { kind: "Field", name: { kind: "Name", value: "active" } },
+          { kind: "Field", name: { kind: "Name", value: "version" } },
+          { kind: "Field", name: { kind: "Name", value: "departmentId" } },
+          { kind: "Field", name: { kind: "Name", value: "departmentName" } },
+          { kind: "Field", name: { kind: "Name", value: "jobTitleId" } },
+          { kind: "Field", name: { kind: "Name", value: "jobTitleName" } },
+          { kind: "Field", name: { kind: "Name", value: "managerId" } },
+          { kind: "Field", name: { kind: "Name", value: "managerName" } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  HrEmploymentWorkspaceQuery,
+  HrEmploymentWorkspaceQueryVariables
+>;
+export const HrEmploymentProfileDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "HrEmploymentProfile" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "id" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "hrEmployee" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "id" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "id" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "HrEmployeeFields" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "HrEmployeeFields" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "HrEmployee" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "displayName" } },
+          { kind: "Field", name: { kind: "Name", value: "active" } },
+          { kind: "Field", name: { kind: "Name", value: "version" } },
+          { kind: "Field", name: { kind: "Name", value: "departmentId" } },
+          { kind: "Field", name: { kind: "Name", value: "departmentName" } },
+          { kind: "Field", name: { kind: "Name", value: "jobTitleId" } },
+          { kind: "Field", name: { kind: "Name", value: "jobTitleName" } },
+          { kind: "Field", name: { kind: "Name", value: "managerId" } },
+          { kind: "Field", name: { kind: "Name", value: "managerName" } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  HrEmploymentProfileQuery,
+  HrEmploymentProfileQueryVariables
+>;
+export const ChangeHrEmploymentDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "mutation",
+      name: { kind: "Name", value: "ChangeHrEmployment" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "input" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "HrEmploymentInput" },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "changeHrEmployment" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "input" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "input" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "entityId" } },
+                { kind: "Field", name: { kind: "Name", value: "state" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  ChangeHrEmploymentMutation,
+  ChangeHrEmploymentMutationVariables
 >;
 export const OrganizationWorkspaceDocument = {
   kind: "Document",

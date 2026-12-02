@@ -33,7 +33,7 @@ def identifier(value):
 
 
 @contextmanager
-def management_session(sessions, identity):
+def management_session(sessions, identity, *, allowed_roles=frozenset({"ADMIN"})):
     # Session-level PostgreSQL lock survives the recovery commits around provider calls.
     # It shares the initial bootstrap lock, serializing all last-admin decisions.
     with sessions() as probe:
@@ -46,7 +46,7 @@ def management_session(sessions, identity):
         try:
             with Session(bind=connection) as session:
                 actor = resolve_actor(session, identity)
-                if actor.company_roles != ("ADMIN",):
+                if len(actor.company_roles) != 1 or actor.company_roles[0] not in allowed_roles:
                     raise AccessDenied()
                 yield session, actor
         finally:

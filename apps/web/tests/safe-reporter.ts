@@ -11,17 +11,36 @@ import { resolve } from "node:path";
 export default class SafeReporter implements Reporter {
   runnerFailures: { category: string; exitCode?: string; signal?: string }[] =
     [];
-  onError(error: TestError) {
+  private classify(error: TestError) {
     const message = error.message ?? "";
-    const failure = {
+    const worker = /worker process exited unexpectedly/i.test(message);
+    return {
       category: /worker process exited unexpectedly/i.test(message)
         ? "worker_exited"
         : /out of memory|heap limit/i.test(message)
           ? "out_of_memory"
-          : "runner_error",
-      exitCode: message.match(/\b(?:exitCode|code)=(-?\d+|null)\b/)?.[1],
-      signal: message.match(/\bsignal=(SIG[A-Z0-9]+|null)\b/)?.[1],
+          : /\b(?:EPERM|EACCES|EBUSY|EMFILE|ENFILE|ENOENT)\b/.test(message)
+            ? "file_or_transport_access"
+            : /Cannot read properties of undefined/i.test(message)
+              ? "missing_value"
+              : /timeout|timed out/i.test(message)
+                ? "timeout"
+                : /expect\(|AssertionError/.test(message)
+                  ? "assertion"
+                  : "test_or_runner_error",
+      exitCode: worker
+        ? message.match(/\b(?:exitCode|code)=(-?\d+|null)\b/)?.[1]
+        : undefined,
+      signal: worker
+        ? message.match(/\bsignal=(SIG[A-Z0-9]+|null)\b/)?.[1]
+        : undefined,
+      systemCode: message.match(
+        /\b(EPERM|EACCES|EBUSY|EMFILE|ENFILE|ENOENT|ECONNRESET|ECONNREFUSED|ETIMEDOUT)\b/,
+      )?.[1],
     };
+  }
+  onError(error: TestError) {
+    const failure = this.classify(error);
     this.runnerFailures.push(failure);
     console.log(`Runner boundary: ${JSON.stringify(failure)}`);
   }
@@ -29,6 +48,7 @@ export default class SafeReporter implements Reporter {
     title: string;
     status: string;
     durationMs: number;
+    failure?: ReturnType<SafeReporter["classify"]>;
     failedSteps?: { api: string; durationMs: number; line?: number }[];
   }[] = [];
   onTestEnd(test: TestCase, result: TestResult) {
@@ -51,10 +71,15 @@ export default class SafeReporter implements Reporter {
       title,
       status: result.status,
       durationMs: result.duration,
+      ...(result.error ? { failure: this.classify(result.error) } : {}),
       ...(failedSteps.length ? { failedSteps } : {}),
     });
     console.log(`${result.status}: ${title}`);
     if (result.status !== "passed") {
+      if (result.error)
+        console.log(
+          `Failure category: ${JSON.stringify(this.classify(result.error))}`,
+        );
       const location = result.error?.location;
       console.log(
         location

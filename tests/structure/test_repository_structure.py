@@ -492,6 +492,16 @@ class RepositoryStructureTests(unittest.TestCase):
             )
         )
 
+    def test_hr_checks_cannot_be_omitted(self) -> None:
+        ci = self.fixture / ".github/workflows/ci.yml"
+        ci.write_text(
+            ci.read_text(encoding="utf-8").replace(
+                "python scripts/run-s18-source-checks.py", "echo omitted"
+            ),
+            encoding="utf-8",
+        )
+        self.assertTrue(any("S18 HR" in e for e in structure.check_repository(self.fixture)))
+
 
 if __name__ == "__main__":
     unittest.main()

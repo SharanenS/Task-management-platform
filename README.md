@@ -274,4 +274,14 @@ See `docs/s17-interactions-contract.md` and `docs/s17-verification.md`.
 The approved additive migration and targeted updates are applied locally. Existing
 work, ADMIN credentials, Gmail settings and legacy resources were preserved.
 Changes remain unstaged for owner review. Owner website review and remote CI are
-required before formal S17 closure; S18 has not started.
+required before formal S17 closure. The owner has since merged S17; S18 is in progress below.
+
+## S18 HR employment workspace (local acceptance verified)
+
+The HR portal at `/hr` manages basic employment names, departments, job titles and
+reporting relationships through the existing people service. Account linking, role
+grants and access changes remain with ADMIN. HR alone grants no project access.
+See [the S18 contract](docs/s18-hr-contract.md) and [verification](docs/s18-verification.md).
+Desktop, tablet and mobile HR journeys and retained non-email desktop checks passed.
+Scoped cleanup and preservation are verified. Owner review and remote CI remain
+required before formal closure; S19 has not started.

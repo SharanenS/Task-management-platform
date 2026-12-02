@@ -11,6 +11,7 @@ from taskspace_security.settings import SecuritySettings
 from taskspace_security.tokens import TokenVerifier
 
 from .access import AccessDenied, resolve_actor
+from .hr import HrEmployment
 from .identity_admin import IdentityAdministration
 from .management import AccountManagement, ManagementError
 from .organization import OrganizationManagement
@@ -139,6 +140,54 @@ def create_app(settings=None, sessions=None, verifier=None, provider=None):
             if command == "change":
                 return management.change(identity, value)
             raise HTTPException(404, "Not found")
+        except AccessDenied:
+            raise HTTPException(403, "Access denied") from None
+        except ManagementError as error:
+            raise HTTPException(error.status, error.code) from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Service unavailable") from None
+
+    @app.get("/internal/hr/employment")
+    def hr_workspace(
+        request: Request,
+        page: int = 0,
+        search: str = "",
+        choice_page: int = 0,
+        choice_search: str = "",
+        unit_page: int = 0,
+    ):
+        try:
+            return HrEmployment(sessions).workspace(
+                current_identity(request), page, search, choice_page, choice_search, unit_page
+            )
+        except AccessDenied:
+            raise HTTPException(403, "Access denied") from None
+        except ManagementError as error:
+            raise HTTPException(error.status, error.code) from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Service unavailable") from None
+
+    @app.get("/internal/hr/employment/{employee_id}")
+    def hr_employee(employee_id: str, request: Request):
+        try:
+            return HrEmployment(sessions).employee(current_identity(request), employee_id)
+        except AccessDenied:
+            raise HTTPException(403, "Access denied") from None
+        except ManagementError as error:
+            raise HTTPException(error.status, error.code) from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Service unavailable") from None
+
+    @app.post("/internal/hr/employment")
+    def hr_change(value: dict, request: Request):
+        try:
+            return HrEmployment(sessions).change(current_identity(request), value)
         except AccessDenied:
             raise HTTPException(403, "Access denied") from None
         except ManagementError as error:

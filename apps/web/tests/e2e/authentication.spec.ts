@@ -1,3 +1,7 @@
+import {
+  providerClient,
+  type ProviderRequestOptions,
+} from "./provider-request";
 import { test, expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -8,6 +12,7 @@ import { storageKey } from "../../src/shared/auth/policy";
 
 const appOrigin = "http://127.0.0.1:3020";
 const providerOrigin = "http://127.0.0.1:8180";
+const providerFetch = providerClient(providerOrigin);
 const realm = "taskspace-portals";
 const privatePath = resolve("../../.local/auth/development.json");
 const secrets: Record<string, string> = JSON.parse(
@@ -65,8 +70,8 @@ function receipt(status: string, extra: Record<string, unknown> = {}) {
     ),
   );
 }
-async function admin(path: string, options: RequestInit = {}) {
-  let response = await fetch(`${providerOrigin}/admin/realms/${path}`, {
+async function admin(path: string, options: ProviderRequestOptions = {}) {
+  let response = await providerFetch(`${providerOrigin}/admin/realms/${path}`, {
     ...options,
     headers: {
       Authorization: `Bearer ${bearer}`,
@@ -76,7 +81,7 @@ async function admin(path: string, options: RequestInit = {}) {
     signal: AbortSignal.timeout(5000),
   });
   if (response.status === 401) {
-    const renewed = await fetch(
+    const renewed = await providerFetch(
       `${providerOrigin}/realms/master/protocol/openid-connect/token`,
       {
         method: "POST",
@@ -93,7 +98,7 @@ async function admin(path: string, options: RequestInit = {}) {
     const grant = await renewed.json();
     bearer = grant.access_token;
     if (grant.refresh_token) administratorGrants.push(grant.refresh_token);
-    response = await fetch(`${providerOrigin}/admin/realms/${path}`, {
+    response = await providerFetch(`${providerOrigin}/admin/realms/${path}`, {
       ...options,
       headers: {
         Authorization: `Bearer ${bearer}`,
@@ -244,7 +249,7 @@ async function login(
 }
 test.beforeAll(async () => {
   receipt("initializing");
-  const response = await fetch(
+  const response = await providerFetch(
     `${providerOrigin}/realms/master/protocol/openid-connect/token`,
     {
       method: "POST",
@@ -467,7 +472,7 @@ async function cleanupManaged() {
     );
     if (user) {
       await admin(`${realm}/users/${user.id}`, { method: "DELETE" });
-      const removed = await fetch(
+      const removed = await providerFetch(
         `${providerOrigin}/admin/realms/${realm}/users/${user.id}`,
         { headers: { Authorization: `Bearer ${bearer}` } },
       );
@@ -515,7 +520,7 @@ test.afterAll(async () => {
       accountRemoved = accountFixture("cleanup").cleaned === true;
       expect(accountRemoved).toBe(true);
       await admin(`${realm}/users/${userId}`, { method: "DELETE" });
-      const check = await fetch(
+      const check = await providerFetch(
         `${providerOrigin}/admin/realms/${realm}/users/${userId}`,
         { headers: { Authorization: `Bearer ${bearer}` } },
       );
@@ -533,7 +538,7 @@ test.afterAll(async () => {
   } finally {
     for (const token of administratorGrants) {
       try {
-        const response = await fetch(
+        const response = await providerFetch(
           `${providerOrigin}/realms/master/protocol/openid-connect/logout`,
           {
             method: "POST",
@@ -921,7 +926,11 @@ test("S2 current account status and one company role govern entry and direct Gra
     expect(changed.status()).toBe(200);
     expect((await changed.json()).data.viewer.companyRoles).toEqual(["HR"]);
     await page.goto("/auth/ready");
-    await expect(page.getByText("HR · Verified account")).toBeVisible();
+    await expect(page).toHaveURL(new URL("/hr", appOrigin).href);
+    await expect(
+      page.getByRole("heading", { name: "People workspace", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("HR", { exact: true })).toBeVisible();
     expect(
       (await context.cookies(appOrigin)).find(
         (c) => c.name === "taskspace_session",
@@ -934,6 +943,12 @@ test("S2 current account status and one company role govern entry and direct Gra
     accountFixture("cleanup");
     expect((await direct()).status()).toBe(403);
     await page.reload();
+    await expect(
+      page.getByRole("heading", {
+        name: "You don’t have access to this page.",
+      }),
+    ).toBeVisible();
+    await page.goto("/auth/ready");
     await expect(
       page.getByRole("heading", { name: "Your account isn’t ready." }),
     ).toBeVisible();
@@ -1198,6 +1213,16 @@ test("S3 administrator workspace, password change and revoked-role denial", asyn
   await expect(
     page.getByRole("heading", { name: "You don’t have access to this page." }),
   ).toBeVisible();
+  // Restore only this verified disposable identity for later non-email cases.
+  await ownedUser();
+  await admin(`${realm}/users/${userId}/reset-password`, {
+    method: "PUT",
+    body: JSON.stringify({
+      type: "password",
+      value: password,
+      temporary: false,
+    }),
+  });
 });
 
 test("S4 account creation, email activation, company access and reset history", async ({
@@ -1495,16 +1520,14 @@ test("S4 account creation, email activation, company access and reset history", 
       ),
     ).toBe(false);
     await signIn(replacementPassword);
-    await expect(member).toHaveURL(new URL("/auth/ready", appOrigin).href);
+    await expect(member).toHaveURL(new URL("/hr", appOrigin).href);
     await expect(
       member.getByRole("heading", {
-        name: "You’re securely signed in.",
+        name: "People workspace",
         exact: true,
       }),
     ).toBeVisible();
-    await expect(
-      member.getByText("HR · Verified account", { exact: true }),
-    ).toBeVisible();
+    await expect(member.getByText("HR", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("heading", {
         name: "Recent account changes",
@@ -1587,7 +1610,7 @@ async function cleanupOrganization() {
   expect(accountFixture("organization_cleanup").cleaned).toBe(true);
   if (organizationSubject) {
     await admin(`${realm}/users/${organizationSubject}`, { method: "DELETE" });
-    const response = await fetch(
+    const response = await providerFetch(
       `${providerOrigin}/admin/realms/${realm}/users/${organizationSubject}`,
       { headers: { Authorization: `Bearer ${bearer}` } },
     );

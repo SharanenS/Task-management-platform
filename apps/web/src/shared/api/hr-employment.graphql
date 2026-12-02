@@ -1,0 +1,70 @@
+fragment HrEmployeeFields on HrEmployee {
+  id
+  displayName
+  active
+  version
+  departmentId
+  departmentName
+  jobTitleId
+  jobTitleName
+  managerId
+  managerName
+}
+query HrEmploymentWorkspace(
+  $page: Int!
+  $search: String!
+  $choicePage: Int!
+  $choiceSearch: String!
+  $unitPage: Int!
+) {
+  hrWorkspace(
+    page: $page
+    search: $search
+    choicePage: $choicePage
+    choiceSearch: $choiceSearch
+    unitPage: $unitPage
+  ) {
+    employees {
+      ...HrEmployeeFields
+    }
+    departments {
+      id
+      name
+      active
+      version
+    }
+    jobTitles {
+      id
+      name
+      active
+      version
+    }
+    managerOptions {
+      id
+      displayName
+    }
+    history {
+      id
+      action
+      entityKind
+      entityName
+      actorName
+      createdAt
+    }
+    hasMore
+    hasMoreUnits
+    hasMoreChoices
+    hasMoreHistory
+  }
+}
+query HrEmploymentProfile($id: ID!) {
+  hrEmployee(id: $id) {
+    ...HrEmployeeFields
+  }
+}
+mutation ChangeHrEmployment($input: HrEmploymentInput!) {
+  changeHrEmployment(input: $input) {
+    entityId
+    state
+  }
+}

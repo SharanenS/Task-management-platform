@@ -18,6 +18,7 @@ from taskspace_security.tokens import TokenVerifier
 
 from .calendar_schema import CalendarMutation, CalendarQuery
 from .extension_schema import ExtensionMutation, ExtensionQuery
+from .hr_schema import HrMutation, HrQuery
 from .organization_schema import OrganizationMutation, OrganizationQuery
 from .owner_schema import OwnerMutation, OwnerQuery
 from .personal_schema import PersonalWorkQuery
@@ -114,7 +115,9 @@ class RecoverAccountInput:
 
 
 class ActorContext(BaseContext):
-    def __init__(self, viewer, load_admin_workspace, administer, organization, calendar, projects):
+    def __init__(
+        self, viewer, load_admin_workspace, administer, organization, calendar, projects, hr
+    ):
         super().__init__()
         self.viewer = viewer
         self.load_admin_workspace = load_admin_workspace
@@ -122,10 +125,12 @@ class ActorContext(BaseContext):
         self.organization = organization
         self.calendar = calendar
         self.projects = projects
+        self.hr = hr
 
 
 @strawberry.type
 class Query(
+    HrQuery,
     OrganizationQuery,
     CalendarQuery,
     ProjectQuery,
@@ -169,6 +174,7 @@ class Query(
 
 @strawberry.type
 class Mutation(
+    HrMutation,
     OrganizationMutation,
     CalendarMutation,
     ProjectMutation,
@@ -390,6 +396,73 @@ def create_app(settings=None, verifier=None, transport=None):
 
         async def organization(command, value):
             return await administer(command, value, "organization")
+
+        async def hr(command, value):
+            if viewer.company_roles != ["HR"]:
+                raise GraphQLError("Access denied", extensions={"code": "FORBIDDEN"})
+            try:
+                path = people_url.rstrip("/") + "/internal/hr/employment"
+                async with httpx.AsyncClient(
+                    timeout=20, transport=transport, follow_redirects=False
+                ) as client:
+                    headers = {
+                        "Authorization": authorization,
+                        "X-Service-Key": settings.service_key,
+                    }
+                    if command == "list":
+                        response = await client.get(path, params=value, headers=headers)
+                    elif command == "detail":
+                        try:
+                            employee_id = str(UUID(value["id"]))
+                        except (ValueError, TypeError, AttributeError):
+                            raise GraphQLError(
+                                "Employee unavailable",
+                                extensions={"code": "HR_REJECTED", "reason": "employee_not_found"},
+                            ) from None
+                        response = await client.get(path + "/" + employee_id, headers=headers)
+                    else:
+                        response = await client.post(path, json=value, headers=headers)
+                if response.status_code in {401, 403}:
+                    raise GraphQLError("Access denied", extensions={"code": "FORBIDDEN"})
+                if response.status_code in {400, 404, 409, 422}:
+                    reasons = {
+                        "confirmation_required",
+                        "invalid_page",
+                        "invalid_request",
+                        "invalid_name",
+                        "invalid_hr_command",
+                        "employee_not_found",
+                        "inactive_or_invalid_structure",
+                        "reporting_cycle",
+                        "inactive_manager",
+                        "invalid_structure_kind",
+                        "structure_not_found",
+                        "duplicate_structure_name",
+                        "stale_structure",
+                        "invalid_active_status",
+                        "structure_in_use",
+                        "stale_employee",
+                        "request_conflict",
+                        "employee_edit_unavailable",
+                    }
+                    detail = response.json().get("detail")
+                    raise GraphQLError(
+                        "Employment change rejected",
+                        extensions={
+                            "code": "HR_REJECTED",
+                            "reason": detail
+                            if isinstance(detail, str) and detail in reasons
+                            else "employment_rejected",
+                        },
+                    )
+                response.raise_for_status()
+                return response.json()
+            except GraphQLError:
+                raise
+            except Exception:
+                raise GraphQLError(
+                    "Service unavailable", extensions={"code": "SERVICE_UNAVAILABLE"}
+                ) from None
 
         async def calendar(command, value):
             if viewer.company_roles != ["ADMIN"]:
@@ -876,7 +949,7 @@ def create_app(settings=None, verifier=None, transport=None):
                 ) from None
 
         return ActorContext(
-            viewer, load_admin_workspace, administer, organization, calendar, projects
+            viewer, load_admin_workspace, administer, organization, calendar, projects, hr
         )
 
     app.include_router(

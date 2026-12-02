@@ -365,6 +365,45 @@ input FollowUpCoordinationInput {
   confirm: Boolean!
 }
 
+type HrEmployee {
+  id: ID!
+  displayName: String!
+  active: Boolean!
+  version: Int!
+  departmentId: ID
+  departmentName: String
+  jobTitleId: ID
+  jobTitleName: String
+  managerId: ID
+  managerName: String
+}
+
+input HrEmploymentInput {
+  requestId: ID!
+  confirm: Boolean!
+  action: String!
+  entityId: ID = null
+  kind: String = null
+  name: String = null
+  version: Int = null
+  active: Boolean = null
+  departmentId: ID = null
+  jobTitleId: ID = null
+  managerId: ID = null
+}
+
+type HrWorkspace {
+  employees: [HrEmployee!]!
+  departments: [OrganizationUnit!]!
+  jobTitles: [OrganizationUnit!]!
+  managerOptions: [EmployeeChoice!]!
+  history: [OrganizationHistory!]!
+  hasMore: Boolean!
+  hasMoreUnits: Boolean!
+  hasMoreChoices: Boolean!
+  hasMoreHistory: Boolean!
+}
+
 type ManagedAccount {
   id: ID!
   displayName: String!
@@ -389,6 +428,7 @@ type ManagedEmployee {
 }
 
 type Mutation {
+  changeHrEmployment(input: HrEmploymentInput!): OrganizationChangeResult!
   changeOrganization(input: OrganizationChangeInput!): OrganizationChangeResult!
   previewCompanyCalendar(input: CalendarConfigurationInput!): CompanyCalendarPreview!
   publishCompanyCalendar(input: PublishCalendarInput!): CompanyCalendarVersion!
@@ -711,6 +751,8 @@ input PublishCalendarInput {
 }
 
 type Query {
+  hrWorkspace(page: Int! = 0, search: String! = "", choicePage: Int! = 0, choiceSearch: String! = "", unitPage: Int! = 0): HrWorkspace!
+  hrEmployee(id: ID!): HrEmployee!
   organizationWorkspace(page: Int! = 0, search: String! = ""): OrganizationWorkspace!
   companyCalendar: CompanyCalendarWorkspace!
   calculateWorkingDays(input: WorkingDaysInput!): WorkingDaysResult!

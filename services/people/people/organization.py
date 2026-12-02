@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from sqlalchemy import func, select
 
-from .access import COMPANY_ROLES
+from .access import COMPANY_ROLES, AccessDenied
 from .identity_admin import IdentityAdministrationError
 from .management import ManagementError, identifier, management_session
 from .models import (
@@ -40,8 +40,11 @@ def employee_state(employee):
 
 
 class OrganizationManagement:
-    def __init__(self, sessions, provider):
+    def __init__(self, sessions, provider, *, allowed_roles=frozenset({"ADMIN"})):
+        if not allowed_roles or not set(allowed_roles) <= {"ADMIN", "HR"}:
+            raise ValueError("Invalid organization authority")
         self.sessions, self.provider = sessions, provider
+        self.allowed_roles = frozenset(allowed_roles)
 
     def workspace(self, identity, page=0, search=""):
         if (
@@ -213,7 +216,12 @@ class OrganizationManagement:
             )
         }
         intent_hash = hashlib.sha256(json.dumps(intent, sort_keys=True).encode()).hexdigest()
-        with management_session(self.sessions, identity) as (s, actor):
+        with management_session(self.sessions, identity, allowed_roles=self.allowed_roles) as (
+            s,
+            actor,
+        ):
+            if actor.company_roles == ("HR",) and action == "ACCOUNT_LINK":
+                raise AccessDenied()
             previous = s.scalar(
                 select(OrganizationAudit).where(OrganizationAudit.request_id == request_id)
             )

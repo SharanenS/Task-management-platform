@@ -17,6 +17,12 @@ LEGACY_JOBS = (
     "reliability-and-recovery",
 )
 REQUIRED_FILES = (
+    "scripts/run-s18-source-checks.py",
+    "scripts/hr-development.py",
+    "services/people/people/hr.py",
+    "services/gateway/gateway/hr_schema.py",
+    "apps/web/src/app/hr/layout.tsx",
+    "apps/web/tests/e2e/hr-employment.spec.ts",
     "scripts/run-s17-source-checks.py",
     "apps/web/tests/e2e/employee-interactions.spec.ts",
     "services/notifications/notifications/app.py",
@@ -239,8 +245,16 @@ def check_repository(root: Path) -> list[str]:
         errors.append("S8 membership browser acceptance is missing from full lifecycle")
     if 'specs.append("tests/e2e/manager-projects.spec.ts")' not in runner_source:
         errors.append("S7 project browser acceptance is missing from full lifecycle")
+    if 'specs.append("tests/e2e/hr-employment.spec.ts")' not in runner_source:
+        errors.append("S18 HR browser acceptance is missing from full lifecycle")
     if 'specs.append("tests/e2e/employee-interactions.spec.ts")' not in runner_source:
         errors.append("S17 employee interactions browser acceptance is missing")
+    for command in (
+        "python scripts/run-s18-source-checks.py",
+        "python scripts/hr-development.py up",
+    ):
+        if command not in ci_source:
+            errors.append("S18 HR source/runtime checks must remain in CI")
     if "python scripts/run-s17-source-checks.py" not in ci_source:
         errors.append("S17 employee interactions source acceptance is missing")
     if 'specs.append("tests/e2e/employee-execution.spec.ts")' not in runner_source:
