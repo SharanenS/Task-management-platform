@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CoordinationResponse } from "./coordination-response";
 import { notFound, redirect } from "next/navigation";
 import {
   administrationRequest,
@@ -63,9 +64,10 @@ export async function ProjectCoordination({
         events or place calls.
       </p>
       <p>
-        Employee responses and acknowledgements will become available in a later
-        stage. Pending states below reflect that no response has been recorded.
-        Follow-ups are manual; automatic reminders are not enabled.
+        Responses and acknowledgements are recorded by each current named
+        recipient. An alternative time is a proposal and does not change the
+        original meeting. Follow-ups are manual; automatic reminders are not
+        enabled.
       </p>
       <section className="project-panel">
         <CoordinationEditor projectId={id} recipients={membership.members} />
@@ -76,7 +78,9 @@ export async function ProjectCoordination({
           <h2>{record.topic}</h2>
           <p>
             {record.kind.replaceAll("_", " ")} ·{" "}
-            {record.overdue ? "Outstanding past scheduled time" : "Pending"}
+            {record.overdue
+              ? "Original required time has passed"
+              : "Required time is upcoming"}
           </p>
           <p className="project-objectives">{record.details}</p>
           <p>
@@ -91,6 +95,8 @@ export async function ProjectCoordination({
                 {r.displayName} — Acknowledgement:{" "}
                 {r.acknowledgement.replaceAll("_", " ")} · Response:{" "}
                 {r.responseState}
+                {r.response && <CoordinationResponse value={r.response} />}
+                {r.respondedAt && <p>Responded {r.respondedAt}</p>}
               </li>
             ))}
           </ul>

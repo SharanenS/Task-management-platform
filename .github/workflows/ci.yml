@@ -568,11 +568,13 @@ jobs:
           python scripts/run-s14-source-checks.py
           python scripts/run-s15-source-checks.py
           python scripts/run-s16-source-checks.py
+          python scripts/run-s17-source-checks.py
       - name: Audit new service dependency locks
         run: |
           pip-audit --no-deps --disable-pip -r services/gateway/requirements.lock
           pip-audit --no-deps --disable-pip -r services/people/requirements.lock
           pip-audit --no-deps --disable-pip -r services/project-work/requirements.lock
+          pip-audit --no-deps --disable-pip -r services/notifications/requirements.lock
 
   quality-gate:
     name: Phase 14 Quality Gate

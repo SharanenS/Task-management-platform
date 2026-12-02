@@ -49,8 +49,17 @@ export class ProjectAcceptance {
   bootstrapId = "";
   boundary = "initialization";
   diagnosticScope:
-    "s7" | "s8" | "s9" | "s10" | "s11" | "s12" | "s13" | "s14" | "s15" | "s16" =
-    "s7";
+    | "s7"
+    | "s8"
+    | "s9"
+    | "s10"
+    | "s11"
+    | "s12"
+    | "s13"
+    | "s14"
+    | "s15"
+    | "s16"
+    | "s17" = "s7";
   receiptPath = resolve(`../../.local/auth/runs/${this.runId}.json`);
   write(status: string, extra: Record<string, unknown> = {}) {
     mkdirSync(resolve("../../.local/auth/runs"), { recursive: true });
@@ -567,6 +576,7 @@ export class ProjectAcceptance {
             check.calendarPreviews === 0 &&
             check.memberships === 0 &&
             check.membershipChanges === 0 &&
+            check.coordinationResponses === 0 &&
             check.coordinationRecords === 0 &&
             check.coordinationRecipients === 0 &&
             check.coordinationFollowUps === 0 &&

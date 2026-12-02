@@ -11,6 +11,7 @@ from project_work.models import (
     CoordinationFollowUp,
     CoordinationRecipient,
     CoordinationRecord,
+    CoordinationResponse,
     DeliveryAssessment,
     DeliveryState,
     ExtensionAssessment,
@@ -435,6 +436,12 @@ def main():
             raise ValueError("Coordination recipient ownership mismatch")
         if any(r.record_id not in coordination_ids or r.actor_id not in actors for r in follow_ups):
             raise ValueError("Coordination follow-up ownership mismatch")
+        recipient_ids = {r.id for r in recipients}
+        responses = s.scalars(
+            select(CoordinationResponse).where(CoordinationResponse.recipient_id.in_(recipient_ids))
+        ).all()
+        if any(r.recipient_id not in recipient_ids for r in responses):
+            raise ValueError("Coordination response ownership mismatch")
         task_data = task_rows(s, project_ids, actors)
         extension_data = extension_rows(s, project_ids, actors)
         review_data = review_rows(s, project_ids, actors)
@@ -446,6 +453,7 @@ def main():
             "taskRows": sum(len(rows) for rows in task_data.values()),
             "reviewRows": sum(len(rows) for rows in review_data.values()),
             "ownerRows": sum(len(rows) for rows in owner_data.values()),
+            "coordinationResponses": len(responses),
             "coordinationRecords": len(coordination),
             "coordinationRecipients": len(recipients),
             "coordinationFollowUps": len(follow_ups),
@@ -556,6 +564,18 @@ def main():
             s.flush()
             if any(owner_rows(s, project_ids, actors, run).values()):
                 raise ValueError("Owner fixture cleanup incomplete")
+            s.execute(
+                delete(CoordinationResponse).where(
+                    CoordinationResponse.id.in_([r.id for r in responses])
+                )
+            )
+            s.flush()
+            if s.scalar(
+                select(CoordinationResponse.id).where(
+                    CoordinationResponse.recipient_id.in_(recipient_ids)
+                )
+            ):
+                raise ValueError("Coordination response cleanup incomplete")
             s.execute(
                 delete(CoordinationFollowUp).where(
                     CoordinationFollowUp.id.in_([r.id for r in follow_ups])

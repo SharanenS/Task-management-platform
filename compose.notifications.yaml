@@ -1,0 +1,29 @@
+services:
+  gateway:
+    environment:
+      NOTIFICATIONS_URL: http://notifications:8000
+      NOTIFICATIONS_SERVICE_KEY: ${NOTIFICATIONS_SERVICE_KEY:?Use the S17 wrapper}
+    depends_on:
+      notifications:
+        condition: service_healthy
+  notifications:
+    build:
+      context: ./services/notifications
+      additional_contexts:
+        security: ./packages/security
+    environment:
+      AUTH_ISSUER: http://127.0.0.1:8180/realms/taskspace-portals
+      AUTH_JWKS_URL: http://identity:8080/realms/taskspace-portals/protocol/openid-connect/certs
+      AUTH_ALLOW_LOCAL_HTTP: "true"
+      PEOPLE_SERVICE_KEY: ${PEOPLE_SERVICE_KEY:?Use the S17 wrapper}
+      PROJECT_WORK_URL: http://project-work:8000
+      PROJECT_WORK_SERVICE_KEY: ${PROJECT_WORK_SERVICE_KEY:?Use the S17 wrapper}
+      NOTIFICATIONS_SERVICE_KEY: ${NOTIFICATIONS_SERVICE_KEY:?Use the S17 wrapper}
+    depends_on:
+      project-work:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20

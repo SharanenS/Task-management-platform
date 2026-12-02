@@ -485,6 +485,8 @@ def create_app(settings=None, verifier=None, transport=None):
                 "personal-work",
                 "personal-task",
                 "personal-projects",
+                "recipient-coordination",
+                "coordination-respond",
             } and viewer.company_roles != ["EMPLOYEE"]:
                 raise GraphQLError("Access denied", extensions={"code": "FORBIDDEN"})
             if viewer.company_roles not in [["ADMIN"], ["MANAGER"], ["EMPLOYEE"]] or (
@@ -534,7 +536,48 @@ def create_app(settings=None, verifier=None, transport=None):
                     timeout=20, transport=transport, follow_redirects=False
                 ) as client:
                     headers = {"Authorization": authorization, "X-Service-Key": key}
-                    if command == "personal-projects":
+                    if command == "notifications":
+                        notifications_origin = os.environ.get(
+                            "NOTIFICATIONS_URL", "http://notifications:8000"
+                        )
+                        boundary = urlsplit(notifications_origin)
+                        if (
+                            boundary.username
+                            or boundary.password
+                            or boundary.query
+                            or boundary.fragment
+                            or boundary.path not in {"", "/"}
+                            or not boundary.netloc
+                            or (
+                                boundary.scheme != "https"
+                                and not (
+                                    local and notifications_origin == "http://notifications:8000"
+                                )
+                            )
+                        ):
+                            raise ValueError()
+                        notification_key = os.environ["NOTIFICATIONS_SERVICE_KEY"]
+                        if len(notification_key) < 43:
+                            raise ValueError()
+                        response = await client.get(
+                            notifications_origin.rstrip("/")
+                            + "/internal/project-notifications/"
+                            + str(UUID(value["id"])),
+                            params={"page": value.get("page", 0)},
+                            headers={
+                                "Authorization": authorization,
+                                "X-Service-Key": notification_key,
+                            },
+                        )
+                    elif command == "recipient-coordination":
+                        response = await client.get(
+                            origin.rstrip("/")
+                            + "/internal/recipient-coordination/"
+                            + str(UUID(value["id"])),
+                            params={"page": value.get("page", 0)},
+                            headers=headers,
+                        )
+                    elif command == "personal-projects":
                         response = await client.get(
                             origin.rstrip("/") + "/internal/personal-projects",
                             params=value,
@@ -696,7 +739,11 @@ def create_app(settings=None, verifier=None, transport=None):
                             json=value,
                             headers=headers,
                         )
-                    elif command in {"coordination-create", "coordination-follow-up"}:
+                    elif command in {
+                        "coordination-create",
+                        "coordination-follow-up",
+                        "coordination-respond",
+                    }:
                         response = await client.post(
                             origin.rstrip("/")
                             + "/internal/project-coordination/"
@@ -781,6 +828,8 @@ def create_app(settings=None, verifier=None, transport=None):
                         "coordination_recipient_ineligible",
                         "coordination_not_found",
                         "coordination_stale",
+                        "invalid_coordination_response",
+                        "coordination_already_responded",
                         "coordination_follow_up_limit",
                         "invalid_membership_change",
                         "stale_project_membership",

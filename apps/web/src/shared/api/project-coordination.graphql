@@ -15,6 +15,8 @@ fragment CoordinationFields on CoordinationRecord {
     displayName
     acknowledgement
     responseState
+    response
+    respondedAt
   }
   followUps {
     id
@@ -40,5 +42,32 @@ mutation CreateCoordination($input: CreateCoordinationInput!) {
 mutation FollowUpCoordination($input: FollowUpCoordinationInput!) {
   followUpCoordination(input: $input) {
     ...CoordinationFields
+  }
+}
+
+query MyCoordination($id: ID!, $page: Int!) {
+  myCoordination(id: $id, page: $page) {
+    records {
+      ...CoordinationFields
+    }
+    hasMore
+  }
+}
+mutation RespondCoordination($input: RespondCoordinationInput!) {
+  respondCoordination(input: $input) {
+    ...CoordinationFields
+  }
+}
+
+query ProjectNotifications($id: ID!, $page: Int!) {
+  projectNotifications(id: $id, page: $page) {
+    items {
+      id
+      message
+      kind
+      createdAt
+      destination
+    }
+    hasMore
   }
 }

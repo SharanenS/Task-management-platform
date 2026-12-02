@@ -194,6 +194,10 @@ export async function ProjectDetails({ id }: { id: string }) {
           <>
             {" "}
             ·{" "}
+            <Link href={`${root}/${project.id}/notifications`}>
+              Project notifications
+            </Link>
+            {" | "}
             <Link href={`${root}/${project.id}/coordination`}>
               Project coordination
             </Link>

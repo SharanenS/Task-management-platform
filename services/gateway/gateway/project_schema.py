@@ -137,12 +137,32 @@ class ProjectMembershipResult:
 @strawberry.type
 class ProjectQuery:
     @strawberry.field
+    async def project_notifications(
+        self, info: Info, id: strawberry.ID, page: int = 0
+    ) -> "ProjectNotifications":
+        value = await info.context.projects("notifications", {"id": str(id), "page": page})
+        return ProjectNotifications(
+            items=[ProjectNotification(**r) for r in value["items"]], has_more=value["has_more"]
+        )
+
+    @strawberry.field
+    async def my_coordination(
+        self, info: Info, id: strawberry.ID, page: int = 0
+    ) -> "CoordinationWorkspace":
+        value = await info.context.projects("recipient-coordination", {"id": str(id), "page": page})
+        return CoordinationWorkspace(
+            records=[coordination_record(r) for r in value["records"]],
+            has_more=value["has_more"],
+        )
+
+    @strawberry.field
     async def project_coordination(
         self, info: Info, id: strawberry.ID, page: int = 0
     ) -> "CoordinationWorkspace":
         value = await info.context.projects("coordination", {"id": str(id), "page": page})
         return CoordinationWorkspace(
-            records=[coordination_record(r) for r in value["records"]], has_more=value["has_more"]
+            records=[coordination_record(r) for r in value["records"]],
+            has_more=value["has_more"],
         )
 
     @strawberry.field
@@ -187,6 +207,14 @@ class ProjectQuery:
 @strawberry.type
 class ProjectMutation:
     @strawberry.mutation
+    async def respond_coordination(
+        self, info: Info, input: "RespondCoordinationInput"
+    ) -> "CoordinationRecord":
+        value = asdict(input)
+        value["payload"] = {k: v for k, v in value["payload"].items() if v is not None}
+        return coordination_record(await info.context.projects("coordination-respond", value))
+
+    @strawberry.mutation
     async def create_coordination(
         self, info: Info, input: "CreateCoordinationInput"
     ) -> "CoordinationRecord":
@@ -227,6 +255,8 @@ class CoordinationRecipient:
     display_name: str
     acknowledgement: str
     response_state: str
+    response: str | None
+    responded_at: str | None
 
 
 @strawberry.type
@@ -294,3 +324,39 @@ class FollowUpCoordinationInput:
     note: str
     next_follow_up_at: str
     confirm: bool
+
+
+@strawberry.input
+class RespondCoordinationInput:
+    project_id: strawberry.ID
+    record_id: strawberry.ID
+    request_id: strawberry.ID
+    version: int
+    payload: "CoordinationResponsePayload"
+    confirm: bool
+    action: str = "RESPOND"
+
+
+@strawberry.type
+class ProjectNotification:
+    id: strawberry.ID
+    message: str
+    kind: str
+    created_at: str
+    destination: str
+
+
+@strawberry.type
+class ProjectNotifications:
+    items: list[ProjectNotification]
+    has_more: bool
+
+
+@strawberry.input
+class CoordinationResponsePayload:
+    progress: str | None = None
+    blockers: str | None = None
+    next_steps: str | None = None
+    decision: str | None = None
+    alternative_time: str | None = None
+    reason: str | None = None

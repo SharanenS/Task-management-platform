@@ -191,6 +191,15 @@ export async function EmployeeProject({
       </p>
       <div className="employee-links">
         <Link href={`/projects/${id}/members`}>Project membership</Link>
+        <Link href={`/employee/projects/${id}/notifications`}>
+          Project notifications
+        </Link>
+        <Link href={`/employee/projects/${id}/coordination`}>
+          Requests and meetings
+        </Link>
+        <Link href={`/employee/projects/${id}/extensions`}>
+          My extension requests
+        </Link>
         {data.isLeader && (
           <Link href={`/projects/${id}/tasks`}>Open team-leader planning</Link>
         )}
@@ -344,6 +353,9 @@ export async function EmployeeTaskDetail({
       <Link href={`/employee/projects/${id}`}>Back to my project work</Link>
       <p className="employee-kicker">MY TASK · {data.project.name}</p>
       <h1>{task.title}</h1>
+      <Link href={`/employee/projects/${id}/extensions?task=${taskId}`}>
+        Request additional working days and track decisions
+      </Link>
       <p className="employee-intro">
         Private details for your current assignment. Schedule times use{" "}
         {data.project.timezone}. Readiness describes current prerequisites; it

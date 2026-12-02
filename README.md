@@ -261,3 +261,17 @@ oversight; employees see only their own private schedules. Incomplete inputs sho
 an unassessed forecast instead of a guessed date. Original commitments are retained.
 The live S12 migration and scoped acceptance wrappers require separate approval;
 see the S12 verification record for actual results and remaining gates.
+
+
+## S17 employee extensions and coordination
+
+Local implementation and focused acceptance passed: employee extension tracking,
+named-recipient acknowledgements/structured responses and private in-portal
+notifications. Approval, scheduling and current membership authority remain in the
+work domain. No email notification delivery or automatic reminder is enabled.
+See `docs/s17-interactions-contract.md` and `docs/s17-verification.md`.
+
+The approved additive migration and targeted updates are applied locally. Existing
+work, ADMIN credentials, Gmail settings and legacy resources were preserved.
+Changes remain unstaged for owner review. Owner website review and remote CI are
+required before formal S17 closure; S18 has not started.

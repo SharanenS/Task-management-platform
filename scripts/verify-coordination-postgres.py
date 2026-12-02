@@ -46,7 +46,7 @@ def main():
         )
         return 1
     print(
-        "Coordination PostgreSQL schema, competing follow-ups, replay, history "
+        "Coordination PostgreSQL schema, competing follow-ups/responses, replay, history "
         "and owned cleanup verified."
     )
     return 0

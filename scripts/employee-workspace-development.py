@@ -16,17 +16,21 @@ spec.loader.exec_module(calendar)
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("preflight", "up", "status"))
-    parser.add_argument("--service", action="append", choices=("project-work", "gateway", "web"))
+    parser.add_argument(
+        "--service", action="append", choices=("project-work", "gateway", "web", "notifications")
+    )
     args = parser.parse_args()
-    services = tuple(dict.fromkeys(args.service or ("project-work", "gateway", "web")))
+    services = tuple(
+        dict.fromkeys(args.service or ("project-work", "notifications", "gateway", "web"))
+    )
     if args.action == "status":
         return calendar.compose("ps").returncode
     calendar.preflight()
     if args.action == "preflight":
         return 0
     result = calendar.compose("exec", "-T", "project-work", "alembic", "current", capture=True)
-    if result.returncode or "0009_task_extensions (head)" not in result.stdout:
-        raise RuntimeError("S14 schema prerequisite unavailable")
+    if result.returncode or "0010_coordination_responses (head)" not in result.stdout:
+        raise RuntimeError("S17 schema prerequisite unavailable")
     for service in services:
         if calendar.compose("build", service).returncode:
             return 1

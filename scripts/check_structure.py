@@ -17,6 +17,11 @@ LEGACY_JOBS = (
     "reliability-and-recovery",
 )
 REQUIRED_FILES = (
+    "scripts/run-s17-source-checks.py",
+    "apps/web/tests/e2e/employee-interactions.spec.ts",
+    "services/notifications/notifications/app.py",
+    "compose.notifications.yaml",
+    "services/project-work/migrations/versions/0010_coordination_responses.py",
     "scripts/run-s16-source-checks.py",
     "apps/web/tests/e2e/employee-execution.spec.ts",
     "apps/web/src/portals/employee/execution-form.tsx",
@@ -234,6 +239,10 @@ def check_repository(root: Path) -> list[str]:
         errors.append("S8 membership browser acceptance is missing from full lifecycle")
     if 'specs.append("tests/e2e/manager-projects.spec.ts")' not in runner_source:
         errors.append("S7 project browser acceptance is missing from full lifecycle")
+    if 'specs.append("tests/e2e/employee-interactions.spec.ts")' not in runner_source:
+        errors.append("S17 employee interactions browser acceptance is missing")
+    if "python scripts/run-s17-source-checks.py" not in ci_source:
+        errors.append("S17 employee interactions source acceptance is missing")
     if 'specs.append("tests/e2e/employee-execution.spec.ts")' not in runner_source:
         errors.append("S16 employee execution browser acceptance is missing")
     if "python scripts/run-s16-source-checks.py" not in ci_source:
