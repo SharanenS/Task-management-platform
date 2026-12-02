@@ -22,7 +22,6 @@ REQUIRED_FILES = (
     "services/notifications/notifications/app.py",
     "compose.notifications.yaml",
     "services/project-work/migrations/versions/0010_coordination_responses.py",
-
     "scripts/run-s16-source-checks.py",
     "apps/web/tests/e2e/employee-execution.spec.ts",
     "apps/web/src/portals/employee/execution-form.tsx",

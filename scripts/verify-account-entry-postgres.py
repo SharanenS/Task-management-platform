@@ -12,9 +12,15 @@ assert spec and spec.loader
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
-if __name__ == "__main__":
-    module.account.SERVICES.update({"project-work", "project-work-db"})
+
+def preflight():
+    # The account probe also runs after the complete S17 stack is started.
+    module.account.SERVICES.update({"project-work", "project-work-db", "notifications"})
     module.preflight()
+
+
+if __name__ == "__main__":
+    preflight()
     result = module.compose(
         "exec",
         "-T",

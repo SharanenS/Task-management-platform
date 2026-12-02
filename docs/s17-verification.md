@@ -154,3 +154,44 @@ was performed. The index remains unchanged and empty; all deliverables are unsta
 
 Original plan SHA-256:
 08af1dd1024824bbc91d7f0433e2e35e45db8b3e7084c9650edb99314199d6fd.
+
+
+## PR42 CI integration correction - 2 December 2026
+
+CI run 46823506316 (#51), commit 0dfed8a58b31c19485edcd1fefd4467630298562,
+had two root failures and two dependent gate failures:
+
+- Portal Structure and Build: the complete script-format command found one extra
+  blank line in scripts/check_structure.py. Removed it using the configured formatter.
+- Desktop lifecycle: all preceding work-domain PostgreSQL probes passed, then
+  verify-account-entry-postgres.py rejected the known notifications service as
+  unexpected. Its full-stack preflight now explicitly accepts notifications along
+  with project-work/project-work-db. The base unexpected-service/port checks remain
+  unchanged. The desktop browser suite never started in that CI lane.
+- Authentication Lifecycle and Recovery and the quality gate correctly propagated
+  those failures; their fail-closed behavior is unchanged.
+
+The same CI run passed tablet 60/60, mobile 60/60, recovery 2/2 and the post-recovery
+full desktop lifecycle 60/60, all with zero skips and verified scoped cleanup/health.
+The successful lanes are evidence for that exact commit, not a claim that the failed
+main desktop lane passed. Other application checks also passed. No passed browser
+suite was repeated locally for this script-only correction.
+
+Actual local verification of the correction:
+
+| Check | Result |
+| --- | --- |
+| Exact CI Ruff check for scripts and tests/structure | Passed |
+| Exact CI Ruff format check for scripts and tests/structure | Passed; 42 files formatted |
+| New preflight guard regressions | 3 passed: known notifications accepted, unknown owned service rejected, unrelated project ignored |
+| Complete account source suite including those regressions | 141 passed, zero skips |
+| Structure suite | 41 passed, zero skips |
+| Exact previously failing account PostgreSQL verifier | Passed schema constraints/scoped rollback, competing account/last-admin safeguards, reporting-cycle/role checks and exact cleanup |
+| Fresh preservation baseline comparison | Passed all original rows, primary ADMIN, identities/credentials/SMTP, mounts/unaffected IDs, previous states and index; 46 resources, no health exceptions |
+
+Only scripts/check_structure.py, scripts/verify-account-entry-postgres.py, the new
+tests/account_entry/test_verification_preflight.py and this record are changed.
+No application/authorization logic, CI gate, timeout, retry, environment, migration,
+service or dependency version was changed. No service rebuild or outage was used.
+The correction remains unstaged; the owner must commit/push it and obtain a fresh
+successful remote CI run before merging PR42. No Git/GitHub mutation was performed.
