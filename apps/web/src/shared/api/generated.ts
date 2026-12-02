@@ -85,6 +85,15 @@ export type CommitTaskScheduleInput = {
   requestId: string | number;
 };
 
+export type CoordinationResponsePayload = {
+  alternativeTime?: string | null | undefined;
+  blockers?: string | null | undefined;
+  decision?: string | null | undefined;
+  nextSteps?: string | null | undefined;
+  progress?: string | null | undefined;
+  reason?: string | null | undefined;
+};
+
 export type CreateAccountInput = {
   displayName: string;
   email: string;
@@ -232,6 +241,16 @@ export type RequestExtensionInput = {
   reason: string;
   requestId: string | number;
   taskId: string | number;
+  version: number;
+};
+
+export type RespondCoordinationInput = {
+  action?: string;
+  confirm: boolean;
+  payload: CoordinationResponsePayload;
+  projectId: string | number;
+  recordId: string | number;
+  requestId: string | number;
   version: number;
 };
 
@@ -922,6 +941,8 @@ export type CoordinationFieldsFragment = {
     displayName: string;
     acknowledgement: string;
     responseState: string;
+    response: string | null;
+    respondedAt: string | null;
   }>;
   followUps: Array<{
     id: string;
@@ -957,6 +978,8 @@ export type ProjectCoordinationQuery = {
         displayName: string;
         acknowledgement: string;
         responseState: string;
+        response: string | null;
+        respondedAt: string | null;
       }>;
       followUps: Array<{
         id: string;
@@ -991,6 +1014,8 @@ export type CreateCoordinationMutation = {
       displayName: string;
       acknowledgement: string;
       responseState: string;
+      response: string | null;
+      respondedAt: string | null;
     }>;
     followUps: Array<{
       id: string;
@@ -1024,6 +1049,8 @@ export type FollowUpCoordinationMutation = {
       displayName: string;
       acknowledgement: string;
       responseState: string;
+      response: string | null;
+      respondedAt: string | null;
     }>;
     followUps: Array<{
       id: string;
@@ -1031,6 +1058,98 @@ export type FollowUpCoordinationMutation = {
       note: string;
       nextFollowUpAt: string;
       createdAt: string;
+    }>;
+  };
+};
+
+export type MyCoordinationQueryVariables = Exact<{
+  id: string | number;
+  page: number;
+}>;
+
+export type MyCoordinationQuery = {
+  myCoordination: {
+    hasMore: boolean;
+    records: Array<{
+      id: string;
+      projectId: string;
+      kind: string;
+      topic: string;
+      details: string;
+      dueAt: string;
+      location: string;
+      acknowledgementRequired: boolean;
+      version: number;
+      createdAt: string;
+      overdue: boolean;
+      recipients: Array<{
+        accountId: string;
+        displayName: string;
+        acknowledgement: string;
+        responseState: string;
+        response: string | null;
+        respondedAt: string | null;
+      }>;
+      followUps: Array<{
+        id: string;
+        actorId: string;
+        note: string;
+        nextFollowUpAt: string;
+        createdAt: string;
+      }>;
+    }>;
+  };
+};
+
+export type RespondCoordinationMutationVariables = Exact<{
+  input: RespondCoordinationInput;
+}>;
+
+export type RespondCoordinationMutation = {
+  respondCoordination: {
+    id: string;
+    projectId: string;
+    kind: string;
+    topic: string;
+    details: string;
+    dueAt: string;
+    location: string;
+    acknowledgementRequired: boolean;
+    version: number;
+    createdAt: string;
+    overdue: boolean;
+    recipients: Array<{
+      accountId: string;
+      displayName: string;
+      acknowledgement: string;
+      responseState: string;
+      response: string | null;
+      respondedAt: string | null;
+    }>;
+    followUps: Array<{
+      id: string;
+      actorId: string;
+      note: string;
+      nextFollowUpAt: string;
+      createdAt: string;
+    }>;
+  };
+};
+
+export type ProjectNotificationsQueryVariables = Exact<{
+  id: string | number;
+  page: number;
+}>;
+
+export type ProjectNotificationsQuery = {
+  projectNotifications: {
+    hasMore: boolean;
+    items: Array<{
+      id: string;
+      message: string;
+      kind: string;
+      createdAt: string;
+      destination: string;
     }>;
   };
 };
@@ -1698,6 +1817,8 @@ export const CoordinationFieldsFragmentDoc = {
                   kind: "Field",
                   name: { kind: "Name", value: "responseState" },
                 },
+                { kind: "Field", name: { kind: "Name", value: "response" } },
+                { kind: "Field", name: { kind: "Name", value: "respondedAt" } },
               ],
             },
           },
@@ -4590,6 +4711,8 @@ export const ProjectCoordinationDocument = {
                   kind: "Field",
                   name: { kind: "Name", value: "responseState" },
                 },
+                { kind: "Field", name: { kind: "Name", value: "response" } },
+                { kind: "Field", name: { kind: "Name", value: "respondedAt" } },
               ],
             },
           },
@@ -4710,6 +4833,8 @@ export const CreateCoordinationDocument = {
                   kind: "Field",
                   name: { kind: "Name", value: "responseState" },
                 },
+                { kind: "Field", name: { kind: "Name", value: "response" } },
+                { kind: "Field", name: { kind: "Name", value: "respondedAt" } },
               ],
             },
           },
@@ -4830,6 +4955,8 @@ export const FollowUpCoordinationDocument = {
                   kind: "Field",
                   name: { kind: "Name", value: "responseState" },
                 },
+                { kind: "Field", name: { kind: "Name", value: "response" } },
+                { kind: "Field", name: { kind: "Name", value: "respondedAt" } },
               ],
             },
           },
@@ -4857,6 +4984,354 @@ export const FollowUpCoordinationDocument = {
 } as unknown as DocumentNode<
   FollowUpCoordinationMutation,
   FollowUpCoordinationMutationVariables
+>;
+export const MyCoordinationDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "MyCoordination" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "id" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "page" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "myCoordination" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "id" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "id" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "page" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "page" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "records" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "FragmentSpread",
+                        name: { kind: "Name", value: "CoordinationFields" },
+                      },
+                    ],
+                  },
+                },
+                { kind: "Field", name: { kind: "Name", value: "hasMore" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "CoordinationFields" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "CoordinationRecord" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "projectId" } },
+          { kind: "Field", name: { kind: "Name", value: "kind" } },
+          { kind: "Field", name: { kind: "Name", value: "topic" } },
+          { kind: "Field", name: { kind: "Name", value: "details" } },
+          { kind: "Field", name: { kind: "Name", value: "dueAt" } },
+          { kind: "Field", name: { kind: "Name", value: "location" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "acknowledgementRequired" },
+          },
+          { kind: "Field", name: { kind: "Name", value: "version" } },
+          { kind: "Field", name: { kind: "Name", value: "createdAt" } },
+          { kind: "Field", name: { kind: "Name", value: "overdue" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "recipients" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "accountId" } },
+                { kind: "Field", name: { kind: "Name", value: "displayName" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "acknowledgement" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "responseState" },
+                },
+                { kind: "Field", name: { kind: "Name", value: "response" } },
+                { kind: "Field", name: { kind: "Name", value: "respondedAt" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "followUps" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "actorId" } },
+                { kind: "Field", name: { kind: "Name", value: "note" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "nextFollowUpAt" },
+                },
+                { kind: "Field", name: { kind: "Name", value: "createdAt" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<MyCoordinationQuery, MyCoordinationQueryVariables>;
+export const RespondCoordinationDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "mutation",
+      name: { kind: "Name", value: "RespondCoordination" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "input" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "RespondCoordinationInput" },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "respondCoordination" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "input" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "input" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "FragmentSpread",
+                  name: { kind: "Name", value: "CoordinationFields" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: "FragmentDefinition",
+      name: { kind: "Name", value: "CoordinationFields" },
+      typeCondition: {
+        kind: "NamedType",
+        name: { kind: "Name", value: "CoordinationRecord" },
+      },
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          { kind: "Field", name: { kind: "Name", value: "id" } },
+          { kind: "Field", name: { kind: "Name", value: "projectId" } },
+          { kind: "Field", name: { kind: "Name", value: "kind" } },
+          { kind: "Field", name: { kind: "Name", value: "topic" } },
+          { kind: "Field", name: { kind: "Name", value: "details" } },
+          { kind: "Field", name: { kind: "Name", value: "dueAt" } },
+          { kind: "Field", name: { kind: "Name", value: "location" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "acknowledgementRequired" },
+          },
+          { kind: "Field", name: { kind: "Name", value: "version" } },
+          { kind: "Field", name: { kind: "Name", value: "createdAt" } },
+          { kind: "Field", name: { kind: "Name", value: "overdue" } },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "recipients" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "accountId" } },
+                { kind: "Field", name: { kind: "Name", value: "displayName" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "acknowledgement" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "responseState" },
+                },
+                { kind: "Field", name: { kind: "Name", value: "response" } },
+                { kind: "Field", name: { kind: "Name", value: "respondedAt" } },
+              ],
+            },
+          },
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "followUps" },
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "id" } },
+                { kind: "Field", name: { kind: "Name", value: "actorId" } },
+                { kind: "Field", name: { kind: "Name", value: "note" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "nextFollowUpAt" },
+                },
+                { kind: "Field", name: { kind: "Name", value: "createdAt" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  RespondCoordinationMutation,
+  RespondCoordinationMutationVariables
+>;
+export const ProjectNotificationsDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "ProjectNotifications" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "id" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+          },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "page" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "projectNotifications" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "id" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "id" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "page" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "page" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "items" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "message" },
+                      },
+                      { kind: "Field", name: { kind: "Name", value: "kind" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "createdAt" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "destination" },
+                      },
+                    ],
+                  },
+                },
+                { kind: "Field", name: { kind: "Name", value: "hasMore" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  ProjectNotificationsQuery,
+  ProjectNotificationsQueryVariables
 >;
 export const ProjectExtensionsDocument = {
   kind: "Document",

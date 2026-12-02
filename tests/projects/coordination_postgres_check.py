@@ -18,6 +18,7 @@ from project_work.models import (
     CoordinationFollowUp,
     CoordinationRecipient,
     CoordinationRecord,
+    CoordinationResponse,
     Project,
     ProjectMember,
     ProjectMembershipChange,
@@ -161,6 +162,41 @@ def main():
             projects.detail(authority, project["id"])["approved_deadline"]
             == project["approved_deadline"]
         )
+        stage = "concurrent recipient responses"
+        recipient_actor = ProjectActor(issuer, first, "EMPLOYEE", "Owned recipient " + run)
+        response = {
+            "project_id": project["id"],
+            "record_id": record["id"],
+            "request_id": str(uuid4()),
+            "version": updated["version"],
+            "action": "RESPOND",
+            "payload": {
+                "progress": "Owned progress " + run,
+                "blockers": "None",
+                "next_steps": "Finish",
+            },
+            "confirm": True,
+        }
+        response_commands = [response, {**response, "request_id": str(uuid4())}]
+        response_barrier = Barrier(2)
+
+        def compete_response(value):
+            response_barrier.wait()
+            try:
+                return coordination.respond(lambda: recipient_actor, value)
+            except ProjectError as error:
+                return error.code
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            replies = list(pool.map(compete_response, response_commands))
+        assert sum(isinstance(r, dict) for r in replies) == 1
+        assert replies.count("coordination_already_responded") == 1
+        response_winner = next(i for i, r in enumerate(replies) if isinstance(r, dict))
+        replay = coordination.respond(lambda: recipient_actor, response_commands[response_winner])
+        assert replay == replies[response_winner]
+        assert replay["due_at"] == record["due_at"]
+        assert len(replay["recipients"]) == 1
+        assert replay["recipients"][0]["response_state"] == "RESPONDED"
     except Exception as error:
         failed = True
         print(
@@ -218,6 +254,18 @@ def main():
                 ).all()
                 assert all(r.account_id in targets for r in recipients)
                 assert all(r.actor_id == owner_id and run in r.note for r in follows)
+                recipient_ids = {r.id for r in recipients}
+                responses = s.scalars(
+                    select(CoordinationResponse).where(
+                        CoordinationResponse.recipient_id.in_(recipient_ids)
+                    )
+                ).all()
+                assert all(r.recipient_id in recipient_ids for r in responses)
+                s.execute(
+                    delete(CoordinationResponse).where(
+                        CoordinationResponse.id.in_([r.id for r in responses])
+                    )
+                )
                 s.execute(
                     delete(CoordinationFollowUp).where(
                         CoordinationFollowUp.id.in_([r.id for r in follows])
@@ -245,6 +293,11 @@ def main():
                 s.execute(delete(CalendarVersion).where(CalendarVersion.issuer == issuer))
                 s.execute(delete(CalendarPreview).where(CalendarPreview.issuer == issuer))
             with sessions() as s:
+                assert not s.scalar(
+                    select(CoordinationResponse.id).where(
+                        CoordinationResponse.recipient_id.in_(recipient_ids)
+                    )
+                )
                 assert not s.scalar(
                     select(CoordinationRecipient.id).where(
                         CoordinationRecipient.record_id.in_(record_ids)
@@ -283,7 +336,9 @@ def main():
         json.dumps(
             {
                 "kind": "passed",
-                "scope": "schema, competing follow-ups, replay, deadlines and owned cleanup",
+                "scope": (
+                    "schema, competing follow-ups/responses, replay, deadlines and owned cleanup"
+                ),
             }
         )
     )

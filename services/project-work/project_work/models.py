@@ -663,3 +663,27 @@ class ExtensionDecision(Base):
     )
     project_version: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class CoordinationResponse(Base):
+    """One immutable, actor-bound response per named recipient."""
+
+    __tablename__ = "coordination_responses"
+    __table_args__ = (
+        UniqueConstraint("recipient_id", "action", name="uq_coordination_response_action"),
+        CheckConstraint(
+            "action IN ('ACKNOWLEDGE','RESPOND')",
+            name="ck_coordination_response_action",
+        ),
+    )
+    action: Mapped[str] = mapped_column(String(16), default="RESPOND")
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    recipient_id: Mapped[str] = mapped_column(
+        ForeignKey("coordination_recipients.id", ondelete="RESTRICT")
+    )
+    request_id: Mapped[str] = mapped_column(String(36), unique=True)
+    request_hash: Mapped[str] = mapped_column(String(64))
+    payload: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )

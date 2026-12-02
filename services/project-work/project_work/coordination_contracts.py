@@ -1,7 +1,4 @@
-"""Validated coordination responses for the later employee response journey.
-
-S9 deliberately exposes no production response-writing endpoint.
-"""
+"""Strict response payloads; recipient identity is resolved from current authority."""
 
 from datetime import datetime
 

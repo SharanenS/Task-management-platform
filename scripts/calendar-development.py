@@ -31,7 +31,18 @@ def environment():
             )
         if os.name != "nt":
             PRIVATE.chmod(0o600)
-    return {**accounts.environment(), **json.loads(PRIVATE.read_text(encoding="utf-8"))}
+    notification_private = ROOT / ".local/notifications/development.json"
+    if not notification_private.exists():
+        notification_private.parent.mkdir(parents=True, exist_ok=True)
+        with notification_private.open("x", encoding="utf-8") as stream:
+            json.dump({"NOTIFICATIONS_SERVICE_KEY": secrets.token_urlsafe(48)}, stream)
+        if os.name != "nt":
+            notification_private.chmod(0o600)
+    return {
+        **accounts.environment(),
+        **json.loads(PRIVATE.read_text(encoding="utf-8")),
+        **json.loads(notification_private.read_text(encoding="utf-8")),
+    }
 
 
 def compose(*args, capture=False):
@@ -52,6 +63,7 @@ def compose(*args, capture=False):
                         "compose.account-entry.yaml",
                         "compose.accounts.yaml",
                         "compose.calendar.yaml",
+                        "compose.notifications.yaml",
                     )
                 ),
                 [],
@@ -67,7 +79,9 @@ def compose(*args, capture=False):
 
 
 def preflight():
-    accounts.account.SERVICES.update({"mailbox", "project-work", "project-work-db"})
+    accounts.account.SERVICES.update(
+        {"mailbox", "project-work", "project-work-db", "notifications"}
+    )
     accounts.preflight()
     if compose("config", "--quiet", capture=True).returncode:
         raise RuntimeError("calendar_configuration_invalid")
@@ -94,6 +108,7 @@ def main():
             "identity-db",
             "auth-sessions",
             "mailbox",
+            "notifications",
         ).returncode
     preflight()
     if args.action == "preflight":

@@ -60,6 +60,7 @@ def main() -> int:
     parser.add_argument("--extensions-only", action="store_true")
     parser.add_argument("--employee-only", action="store_true")
     parser.add_argument("--execution-only", action="store_true")
+    parser.add_argument("--interactions-only", action="store_true")
     parser.add_argument("--auth-core-only", action="store_true")
     args = parser.parse_args()
     focuses = [
@@ -78,6 +79,7 @@ def main() -> int:
         args.extensions_only,
         args.employee_only,
         args.execution_only,
+        args.interactions_only,
         args.auth_core_only,
     ]
     if sum(focuses) > 1 or (args.recovery and any(focuses)):
@@ -106,6 +108,8 @@ def main() -> int:
     }
     calendar_services = {"project-work", "project-work-db"}
     actual_names = {x["Config"]["Labels"].get("com.docker.compose.service") for x in owned}
+    if "notifications" in actual_names:
+        expected_services.add("notifications")
     if actual_names & calendar_services:
         expected_services |= calendar_services
     if (
@@ -120,8 +124,11 @@ def main() -> int:
         or args.extensions_only
         or args.employee_only
         or args.execution_only
+        or args.interactions_only
     ) and not calendar_services <= actual_names:
         raise RuntimeError("Calendar services are required")
+    if args.interactions_only and "notifications" not in actual_names:
+        raise RuntimeError("S17 notifications service is required")
     expected_count = len(expected_services)
     service_names = [x["Config"]["Labels"].get("com.docker.compose.service") for x in owned]
     if (
@@ -151,6 +158,7 @@ def main() -> int:
         or args.extensions_only
         or args.employee_only
         or args.execution_only
+        or args.interactions_only
     ):
         assert_capture_delivery()
     env = os.environ.copy()
@@ -162,7 +170,9 @@ def main() -> int:
         ["tests/e2e/recovery.spec.ts"]
         if args.recovery
         else (
-            ["tests/e2e/employee-execution.spec.ts"]
+            ["tests/e2e/employee-interactions.spec.ts"]
+            if args.interactions_only
+            else ["tests/e2e/employee-execution.spec.ts"]
             if args.execution_only
             else ["tests/e2e/employee-workspace.spec.ts"]
             if args.employee_only
@@ -196,6 +206,7 @@ def main() -> int:
         specs.append("tests/e2e/extensions.spec.ts")
         specs.append("tests/e2e/employee-workspace.spec.ts")
         specs.append("tests/e2e/employee-execution.spec.ts")
+        specs.append("tests/e2e/employee-interactions.spec.ts")
     try:
         result = subprocess.run(
             [
@@ -250,7 +261,7 @@ def main() -> int:
     if not args.recovery:
         created_receipts = set(receipt_dir.glob("*.json")) - prior_receipts
         if not created_receipts or (
-            code == 0 and len(created_receipts) != (1 if any(focuses) else 11)
+            code == 0 and len(created_receipts) != (1 if any(focuses) else 12)
         ):
             raise RuntimeError("Acceptance identity creation scope was incomplete")
         for path in created_receipts:
@@ -262,6 +273,7 @@ def main() -> int:
                 or args.extensions_only
                 or args.employee_only
                 or args.execution_only
+                or args.interactions_only
             ) and not (
                 receipt.get("peerIdentityRemoved") is True
                 and receipt.get("peerAccountRemoved") is True
@@ -274,6 +286,7 @@ def main() -> int:
                 or args.extensions_only
                 or args.employee_only
                 or args.execution_only
+                or args.interactions_only
             ) and receipt.get("taskCleanupVerified") is not True:
                 raise RuntimeError("Scoped task cleanup was not verified")
             if args.scheduling_only and not (
@@ -281,7 +294,12 @@ def main() -> int:
                 and receipt.get("sessionCleanupVerified") is True
             ):
                 raise RuntimeError("Scoped schedule cleanup was not verified")
-            if (args.extensions_only or args.employee_only or args.execution_only) and not all(
+            if (
+                args.extensions_only
+                or args.employee_only
+                or args.execution_only
+                or args.interactions_only
+            ) and not all(
                 receipt.get(k) is True
                 for k in (
                     "extensionCleanupVerified",
@@ -332,7 +350,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("ownerCleanupVerified") is True
                 for path in created_receipts
             )
-            != 10
+            != 11
         ):
             raise RuntimeError("Full lifecycle owner-decision cleanup scope was incomplete")
         if (
@@ -341,7 +359,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("taskCleanupVerified") is True
                 for path in created_receipts
             )
-            != 10
+            != 11
         ):
             raise RuntimeError("Full lifecycle task cleanup scope was incomplete")
         if (
@@ -351,7 +369,7 @@ def main() -> int:
                 and json.loads(path.read_text(encoding="utf-8")).get("peerAccountRemoved") is True
                 for path in created_receipts
             )
-            != 6
+            != 7
         ):
             raise RuntimeError("Full lifecycle third employee cleanup was incomplete")
         if (
@@ -360,7 +378,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("scheduleCleanupVerified") is True
                 for path in created_receipts
             )
-            != 10
+            != 11
         ):
             raise RuntimeError("Full lifecycle schedule cleanup scope was incomplete")
         if (
@@ -369,7 +387,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("reviewCleanupVerified") is True
                 for path in created_receipts
             )
-            != 10
+            != 11
         ):
             raise RuntimeError("Full lifecycle review cleanup scope was incomplete")
         if (
@@ -378,7 +396,7 @@ def main() -> int:
                 json.loads(p.read_text(encoding="utf-8")).get("extensionCleanupVerified") is True
                 for p in created_receipts
             )
-            != 10
+            != 11
         ):
             raise RuntimeError("Full lifecycle extension cleanup scope incomplete")
         print(
@@ -387,7 +405,9 @@ def main() -> int:
         )
     report = json.loads((ROOT / "apps/web/test-results/s1-acceptance.json").read_text())
     expected = (
-        4
+        6
+        if args.interactions_only
+        else 4
         if args.execution_only
         else 7
         if args.auth_core_only
@@ -404,6 +424,7 @@ def main() -> int:
         or args.extensions_only
         or args.employee_only
         or args.execution_only
+        or args.interactions_only
         else 5
         if args.owner_decisions_only
         else 4
@@ -420,7 +441,7 @@ def main() -> int:
             or args.organization_only
             or args.projects_only
         )
-        else (2 if args.recovery else 54)
+        else (2 if args.recovery else 60)
     )
     if (
         code
@@ -433,7 +454,9 @@ def main() -> int:
     destination = ROOT / "test-results/reports/s1"
     destination.mkdir(parents=True, exist_ok=True)
     scope = (
-        "employee-execution"
+        "employee-interactions"
+        if args.interactions_only
+        else "employee-execution"
         if args.execution_only
         else "auth-core"
         if args.auth_core_only
@@ -452,6 +475,7 @@ def main() -> int:
         or args.extensions_only
         or args.employee_only
         or args.execution_only
+        or args.interactions_only
         else "owner-decisions"
         if args.owner_decisions_only
         else "coordination"

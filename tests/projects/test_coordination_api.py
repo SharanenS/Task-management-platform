@@ -27,7 +27,7 @@ def public(value):
     return {names.get(k, k): v for k, v in value.items()}
 
 
-def test_public_contract_current_authority_and_no_production_response_mutation(membership_api):
+def test_public_contract_current_authority_and_response_validation(membership_api):
     work, gateway, actor, targets, project, employee, _ = membership_api
     assert "errors" not in gql(gateway, MUTATION, input=change(project, employee))
     value = public(request(project, employee))
@@ -46,7 +46,7 @@ def test_public_contract_current_authority_and_no_production_response_mutation(m
     )
     assert (
         work.post("/internal/project-coordination/respond", headers=headers(), json={}).status_code
-        == 404
+        == 400
     )
     actor["role"], actor["id"] = "MANAGER", str(uuid4())
     denied = gql(gateway, QUERY, id=project["id"])
@@ -70,3 +70,39 @@ def test_private_coordination_requires_both_credentials(membership_api, credenti
         ).status_code
         == 401
     )
+
+
+def test_recipient_response_round_trip_through_typed_gateway(membership_api):
+    work, gateway, actor, _, project, employee, _ = membership_api
+    assert "errors" not in gql(gateway, MUTATION, input=change(project, employee))
+    made = gql(gateway, CREATE, input=public(request(project, employee)))
+    record_id = made["data"]["createCoordination"]["id"]
+    actor["role"], actor["id"] = "EMPLOYEE", employee
+    query = (
+        "query($id:ID!){myCoordination(id:$id){records{id "
+        "recipients{accountId responseState response}}}}"
+    )
+    visible = gql(gateway, query, id=project["id"])
+    assert "errors" not in visible
+    assert visible["data"]["myCoordination"]["records"][0]["id"] == record_id
+    mutation = (
+        "mutation($input:RespondCoordinationInput!){respondCoordination(input:$input){"
+        "recipients{responseState response}}}"
+    )
+    response = gql(
+        gateway,
+        mutation,
+        input={
+            "projectId": project["id"],
+            "recordId": record_id,
+            "version": 1,
+            "requestId": str(uuid4()),
+            "confirm": True,
+            "payload": {"progress": "Half done", "blockers": "None", "nextSteps": "Finish"},
+        },
+    )
+    assert "errors" not in response
+    assert response["data"]["respondCoordination"]["recipients"][0]["responseState"] == "RESPONDED"
+    events = work.get("/internal/project-notification-events/" + project["id"], headers=headers())
+    assert events.status_code == 200
+    assert events.json()["events"][0]["kind"] == "COORDINATION_RESPONDED"

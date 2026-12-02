@@ -15,6 +15,7 @@ from .calendar import CalendarError
 from .coordination import CoordinationService
 from .extensions import ExtensionService
 from .memberships import MembershipService
+from .notification_events import NotificationEvents
 from .owner_decisions import OwnerDecisionService
 from .personal_work import PersonalWorkService
 from .projects import ProjectActor, ProjectError, ProjectService
@@ -281,10 +282,37 @@ def create_app(
         except Exception:
             raise HTTPException(503, "Service unavailable") from None
 
+    @app.get("/internal/project-notification-events/{project_id}")
+    def notification_events(project_id: str, request: Request, page: int = 0):
+        try:
+            return NotificationEvents(sessions).workspace(
+                authority(request, True),
+                lambda ids: task_directory(request, ids),
+                project_id,
+                page,
+            )
+        except ProjectError as error:
+            raise HTTPException(error.status, error.code) from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Service unavailable") from None
+
     @app.get("/internal/project-coordination/{project_id}")
     def coordination_workspace(project_id: str, request: Request, page: int = 0):
         try:
             return coordination.workspace(authority(request, True), project_id, page)
+        except ProjectError as error:
+            raise HTTPException(error.status, error.code) from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Service unavailable") from None
+
+    @app.get("/internal/recipient-coordination/{project_id}")
+    def recipient_coordination(project_id: str, request: Request, page: int = 0):
+        try:
+            return coordination.inbox(authority(request, True), project_id, page)
         except ProjectError as error:
             raise HTTPException(error.status, error.code) from None
         except HTTPException:
@@ -300,6 +328,8 @@ def create_app(
                 return coordination.create(
                     actor, lambda target: directory(request, account_id=target), value
                 )
+            if command == "respond":
+                return coordination.respond(actor, value)
             if command == "follow-up":
                 return coordination.follow_up(actor, value)
             raise HTTPException(404, "Not found")
@@ -577,6 +607,7 @@ def create_app(
                 s.execute(text("SELECT 1 FROM task_schedules LIMIT 1"))
                 s.execute(text("SELECT 1 FROM task_submissions LIMIT 1"))
                 s.execute(text("SELECT 1 FROM task_extension_requests LIMIT 1"))
+                s.execute(text("SELECT 1 FROM coordination_responses LIMIT 1"))
             return {"status": "up"}
         except Exception:
             raise HTTPException(503, "Service unavailable") from None

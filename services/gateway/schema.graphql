@@ -215,6 +215,8 @@ type CoordinationRecipient {
   displayName: String!
   acknowledgement: String!
   responseState: String!
+  response: String
+  respondedAt: String
 }
 
 type CoordinationRecord {
@@ -231,6 +233,15 @@ type CoordinationRecord {
   overdue: Boolean!
   recipients: [CoordinationRecipient!]!
   followUps: [CoordinationFollowUp!]!
+}
+
+input CoordinationResponsePayload {
+  progress: String = null
+  blockers: String = null
+  nextSteps: String = null
+  decision: String = null
+  alternativeTime: String = null
+  reason: String = null
 }
 
 type CoordinationWorkspace {
@@ -381,6 +392,7 @@ type Mutation {
   changeOrganization(input: OrganizationChangeInput!): OrganizationChangeResult!
   previewCompanyCalendar(input: CalendarConfigurationInput!): CompanyCalendarPreview!
   publishCompanyCalendar(input: PublishCalendarInput!): CompanyCalendarVersion!
+  respondCoordination(input: RespondCoordinationInput!): CoordinationRecord!
   createCoordination(input: CreateCoordinationInput!): CoordinationRecord!
   followUpCoordination(input: FollowUpCoordinationInput!): CoordinationRecord!
   changeProjectMembership(input: ChangeProjectMembershipInput!): ProjectMembershipResult!
@@ -640,6 +652,19 @@ type ProjectMembershipWorkspace {
   history: [ProjectMembershipHistory!]!
 }
 
+type ProjectNotification {
+  id: ID!
+  message: String!
+  kind: String!
+  createdAt: String!
+  destination: String!
+}
+
+type ProjectNotifications {
+  items: [ProjectNotification!]!
+  hasMore: Boolean!
+}
+
 input ProjectPreviewInput {
   name: String!
   objectives: String!
@@ -689,6 +714,8 @@ type Query {
   organizationWorkspace(page: Int! = 0, search: String! = ""): OrganizationWorkspace!
   companyCalendar: CompanyCalendarWorkspace!
   calculateWorkingDays(input: WorkingDaysInput!): WorkingDaysResult!
+  projectNotifications(id: ID!, page: Int! = 0): ProjectNotifications!
+  myCoordination(id: ID!, page: Int! = 0): CoordinationWorkspace!
   projectCoordination(id: ID!, page: Int! = 0): CoordinationWorkspace!
   projectMembership(id: ID!): ProjectMembershipWorkspace!
   projectCandidates(id: ID!, page: Int! = 0, search: String! = ""): ProjectCandidates!
@@ -748,6 +775,16 @@ input RequestExtensionInput {
   days: Int!
   reason: String!
   confirm: Boolean!
+}
+
+input RespondCoordinationInput {
+  projectId: ID!
+  recordId: ID!
+  requestId: ID!
+  version: Int!
+  payload: CoordinationResponsePayload!
+  confirm: Boolean!
+  action: String! = "RESPOND"
 }
 
 input ReviewCompletionInput {
