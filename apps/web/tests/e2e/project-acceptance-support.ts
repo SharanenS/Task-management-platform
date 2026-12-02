@@ -1,3 +1,8 @@
+import {
+  providerClient,
+  type ProviderRequestOptions,
+  type ProviderResponse,
+} from "./provider-request";
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -13,6 +18,7 @@ import {
 import { storageKey } from "../../src/shared/auth/policy";
 export const appOrigin = "http://127.0.0.1:3020";
 const providerOrigin = "http://127.0.0.1:8180";
+const providerFetch = providerClient(providerOrigin);
 const realm = "taskspace-portals";
 export class ProjectAcceptance {
   runId = randomUUID();
@@ -59,7 +65,8 @@ export class ProjectAcceptance {
     | "s14"
     | "s15"
     | "s16"
-    | "s17" = "s7";
+    | "s17"
+    | "s18" = "s7";
   receiptPath = resolve(`../../.local/auth/runs/${this.runId}.json`);
   write(status: string, extra: Record<string, unknown> = {}) {
     mkdirSync(resolve("../../.local/auth/runs"), { recursive: true });
@@ -88,9 +95,10 @@ export class ProjectAcceptance {
     );
   }
   async renew() {
-    let response: Response;
+    const requesting = Date.now();
+    let response: ProviderResponse;
     try {
-      response = await fetch(
+      response = await providerFetch(
         `${providerOrigin}/realms/master/protocol/openid-connect/token`,
         {
           method: "POST",
@@ -111,7 +119,7 @@ export class ProjectAcceptance {
               /\b(EACCES|ECONNRESET|ETIMEDOUT|ECONNREFUSED)\b/,
             )?.[1] ?? "request_unavailable");
       throw new Error(
-        `Project fixture operator token request did not complete: ${category}`,
+        `Project fixture operator token request did not complete: ${category}; remote request ${Date.now() - requesting}ms`,
       );
     }
     if (!response.ok)
@@ -120,18 +128,21 @@ export class ProjectAcceptance {
     this.bearer = value.access_token;
     if (value.refresh_token) this.grants.push(value.refresh_token);
   }
-  async admin(path: string, options: RequestInit = {}) {
-    let response = await fetch(`${providerOrigin}/admin/realms/${path}`, {
-      ...options,
-      headers: {
-        Authorization: `Bearer ${this.bearer}`,
-        "Content-Type": "application/json",
+  async admin(path: string, options: ProviderRequestOptions = {}) {
+    let response = await providerFetch(
+      `${providerOrigin}/admin/realms/${path}`,
+      {
+        ...options,
+        headers: {
+          Authorization: `Bearer ${this.bearer}`,
+          "Content-Type": "application/json",
+        },
+        signal: AbortSignal.timeout(5000),
       },
-      signal: AbortSignal.timeout(5000),
-    });
+    );
     if (response.status === 401) {
       await this.renew();
-      response = await fetch(`${providerOrigin}/admin/realms/${path}`, {
+      response = await providerFetch(`${providerOrigin}/admin/realms/${path}`, {
         ...options,
         headers: {
           Authorization: `Bearer ${this.bearer}`,
@@ -288,7 +299,7 @@ export class ProjectAcceptance {
       ...(withTaskPeer ? [this.peer] : []),
     ]) {
       identity.earliest = Date.now();
-      let response: Response;
+      let response: ProviderResponse;
       try {
         response = await this.admin(`${realm}/users`, {
           method: "POST",
@@ -305,12 +316,22 @@ export class ProjectAcceptance {
             ],
           }),
         });
-      } catch {
+      } catch (error) {
         identity.latest = Date.now();
         this.uncertainIdentity = identity;
         this.write("identity-creation-uncertain");
+        const status = String(error).match(
+          /identity operation failed \((\d{3})\)/,
+        )?.[1];
+        const category = status
+          ? `HTTP ${status}`
+          : error instanceof DOMException && error.name === "TimeoutError"
+            ? "timeout"
+            : (String(error).match(
+                /\b(EACCES|ECONNRESET|ETIMEDOUT|ECONNREFUSED)\b/,
+              )?.[1] ?? "request_unavailable");
         throw new Error(
-          "Project fixture identity creation response did not complete",
+          `Project fixture identity creation response did not complete: ${category}`,
         );
       }
       identity.latest = Date.now();
@@ -544,6 +565,8 @@ export class ProjectAcceptance {
       JSON.stringify({ stage: this.boundary, project }, null, 2),
     );
   }
+  requiresOrganizationCleanup = false;
+  organizationCleanupVerified = false;
   cleanupFailure: unknown;
   requiresSessionCleanup = false;
   sessionCleanupVerified = false;
@@ -567,6 +590,13 @@ export class ProjectAcceptance {
         await this.owned();
         if (this.secondary.id) await this.owned(this.secondary);
         if (this.peer.id) await this.owned(this.peer);
+        if (this.requiresOrganizationCleanup) {
+          expect(this.people("organization_cleanup").cleaned).toBe(true);
+          const organization = this.people("organization_inspect");
+          expect(organization.employees).toHaveLength(0);
+          expect(organization.auditCount).toBe(0);
+          this.organizationCleanupVerified = true;
+        }
         expect(this.work("cleanup").cleaned).toBe(true);
         const check = this.work("inspect");
         expect(
@@ -624,7 +654,7 @@ export class ProjectAcceptance {
           await this.admin(`${realm}/users/${identity.id}`, {
             method: "DELETE",
           });
-          const response = await fetch(
+          const response = await providerFetch(
             `${providerOrigin}/admin/realms/${realm}/users/${identity.id}`,
             {
               headers: { Authorization: `Bearer ${this.bearer}` },
@@ -660,7 +690,7 @@ export class ProjectAcceptance {
         } finally {
           for (const token of this.grants) {
             try {
-              const response = await fetch(
+              const response = await providerFetch(
                 `${providerOrigin}/realms/master/protocol/openid-connect/logout`,
                 {
                   method: "POST",
@@ -710,7 +740,9 @@ export class ProjectAcceptance {
       reviewCleanupVerified: proof.domain,
       extensionCleanupVerified: proof.domain,
       calendarCleanupVerified: proof.domain,
-      organizationCleanupVerified: true,
+      organizationCleanupVerified: this.requiresOrganizationCleanup
+        ? this.organizationCleanupVerified
+        : true,
       cleanupTimingsMs: this.cleanupTimings,
       sessionCleanupVerified: this.requiresSessionCleanup
         ? this.sessionCleanupVerified

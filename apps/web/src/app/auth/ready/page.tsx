@@ -33,6 +33,7 @@ export default async function ReadyPage() {
   if (actor.companyRoles[0] === "ADMIN") redirect("/admin");
   if (actor.companyRoles[0] === "MANAGER") redirect("/manager");
   if (actor.companyRoles[0] === "EMPLOYEE") redirect("/employee");
+  if (actor.companyRoles[0] === "HR") redirect("/hr");
   return (
     <AuthFrame
       eyebrow="SIGNED IN"
