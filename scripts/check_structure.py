@@ -43,6 +43,7 @@ REQUIRED_FILES = (
     "apps/web/src/portals/employee/execution-form.tsx",
     "tests/projects/test_employee_execution.py",
     "scripts/employee-workspace-development.py",
+    "tests/structure/test_runtime_prerequisites.py",
     "scripts/run-s15-source-checks.py",
     "services/project-work/project_work/personal_work.py",
     "services/gateway/gateway/personal_schema.py",

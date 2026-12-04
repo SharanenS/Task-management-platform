@@ -179,3 +179,39 @@ Nothing has been staged. The Git index matches its original SHA256 digest
 `d632f5953ff740df8e486c7ec3b948fb9b8aa8f2ea6cd249561a1b114d7107da`.
 The branch remains `s19-employment-lifecycle`. The authoritative plan is unchanged;
 S20 has not started. Owner staging, commit, push and remote CI are still pending.
+
+## CI startup prerequisite correction — 4 December 2026
+
+PR #45, commit `a9f87e8`, workflow run `47296241108` failed in the same setup
+step for desktop, tablet, mobile and recovery: `Apply isolated employee workspace
+and execution`. None of those jobs reached browser acceptance. Authentication
+Lifecycle and Recovery and the final quality gate failed as dependent summaries;
+the other eight jobs passed. Teardown succeeded in all four affected jobs.
+
+The employee startup script required the literal old head
+`0010_coordination_responses (head)`. Earlier CI setup upgrades project-work to
+the repository's latest migration, now `0011_project_handover (head)`, so that
+valid schema was rejected before building/updating services. The focused startup
+regression reproduced this failure before the correction. Local acceptance had
+used the already-applied S19 runtime and did not exercise this older startup wrapper.
+
+The prerequisite now accepts an exact single supported head: the previous S17
+head or the current S19 head. Older, unknown, prefixed and multiple-head output,
+and any nonzero schema-command result, still fail before a build or update.
+Failed builds still prevent service recreation. Four regression tests cover these
+paths; they are included in the mandatory structure suite, whose minimum is now 47.
+No CI job, acceptance assertion, cleanup guard, timeout or retry was relaxed.
+
+The actual local database reports `0011_project_handover (head)`. The corrected
+startup path accepted that real output with all build/update operations intercepted;
+no rebuild, service recreation, migration, identity or data mutation was performed.
+Sanitized excerpts for all four failed jobs and the real-schema check are retained
+under the ignored `test-results/reports/s19` directory. No remote job was rerun.
+
+Verification: **47/47 structure tests passed, zero skips**, including the four new
+startup regressions. Python lint passed; all 48 script/structure files passed the
+format check. Whitespace checks passed. Read-only Git checks confirm the index is
+unchanged and empty of staged changes. The previously passing local browser
+results remain historical evidence; a fresh remote workflow
+on the corrected commit is still required before merge. These corrective edits
+remain unstaged for owner review.
