@@ -28,7 +28,7 @@ pycparser==3.11
 pydantic-core==2.50.1
 pydantic==2.14.1
 pyjwt==2.15.1
-python-dateutil==4.0.0
+python-dateutil==2.9.0.post0
 sqlalchemy==2.1.4
 starlette==1.7.0
 typing-extensions==4.16.0

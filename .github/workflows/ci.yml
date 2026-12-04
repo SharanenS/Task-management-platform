@@ -425,6 +425,8 @@ jobs:
 
   s1-authentication-suites:
     name: Portal Lifecycle and Recovery (${{ matrix.suite }})
+    env:
+      TASKSPACE_CI_BUILD_ONCE: "1"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:

@@ -1,6 +1,6 @@
 # S20 reporting verification
 
-Status: **LOCAL ACCEPTANCE PASSED — READY FOR OWNER REVIEW**.
+Status: **CI CORRECTIONS VERIFIED LOCALLY — REMOTE RERUN REQUIRED**.
 Branch: `s20-role-reporting`. Remote CI and manual owner acceptance remain pending.
 Initial worktree and Git index were clean. The original development plan and
 Enterprise Task Platform chat were consulted. The owner selected queued CSV
@@ -199,3 +199,64 @@ this record does not claim those results or start S21. The original plan is
 unchanged. Nothing was staged, committed or pushed.
 
 Proposed commit: `add S20 authorized role reports and durable CSV exports`.
+
+## PR 46 CI correction — 4 December 2026
+
+The owner committed S20 as `147697c1ad35fc74b5eced6af66f1a7b6e5f3854` and
+opened PR 46. [CI run 60](https://github.com/SharanenS/Task-management-platform/actions/runs/47360813120)
+reported four failures, two cancellations and eight successful checks. The two
+aggregate failures correctly followed underlying failures/cancellations; their
+fail-closed conditions remain intact. Sanitized boundary evidence is retained
+locally. The actual first boundaries were:
+
+| Scope | Actual remote result and diagnosis |
+| --- | --- |
+| Account Entry and Server Authorization | Dependency installation failed before source tests: gateway pinned `python-dateutil==2.9.0.post0`, while jobs pinned `4.0.0` in the same install. |
+| Desktop portal | Ten PostgreSQL scopes passed; the retained account probe rejected the five report service names as unexpected. Browser acceptance did not start. |
+| Tablet portal | Cancelled at the unchanged 20-minute job limit during the full lifecycle; no assertion failure was reported in its available log. |
+| Recovery portal | Authentication outages passed 2/2 and post-restoration full desktop passed 77/77, zero skips, with scoped cleanup. The job hit its 20-minute limit during the later report-recovery step. |
+| Mobile portal | Full lifecycle passed 77/77, zero skips, with scoped cleanup. |
+
+Jobs now pins the same compatible date-library version as gateway. The exact
+combined CI install resolves with all existing service/test locks still pinned;
+focused reporting tests run with `2.9.0.post0`. The retained account preflight
+adds only the exact five report names, retaining ownership, port and unrelated
+service rejection. Its three live PostgreSQL account/organization probes now
+pass, including scoped rollback and last-administrator preservation.
+
+CI logs showed repeated cached exports followed by readiness cycles while each
+historical stage reapplied the same current source. CI now opts into exact-image
+reuse through `TASKSPACE_CI_BUILD_ONCE=1`, additionally requiring
+`GITHUB_ACTIONS=true`. Before reusing an image, the helper hashes current tracked
+context/security content plus resolved build settings and verifies the exact
+current image ID against its successful build receipt. Changed source, build
+options, missing/replaced images or a previous failure trigger a build. The
+receipt is local to the fresh CI job. Local development behavior is unchanged.
+All migration, update, readiness, health, authorization, cleanup and acceptance
+commands remain in place. No timeout increased and no suite was removed or
+reclassified as passing.
+
+Verification after these corrections: 57/57 structure/runtime regressions, zero
+skips (including eight image-reuse safeguards and the exact preflight allowlist);
+55/55 focused reporting source tests, zero skips; exact combined dependency
+resolution passed; full Python lint/format and whitespace checks passed. The
+independent preservation check again verifies original people/work rows,
+identities/credentials/SMTP, primary ADMIN, mounts, unaffected container IDs and
+all original resource limits; all 16 portal services are healthy and scoped test
+data is absent. No service was rebuilt, stopped or recreated during this CI fix.
+The Git baseline now reflects the owner's committed S20 HEAD; these correction
+edits remain unstaged, with HEAD and staged entries unchanged.
+
+The original local browser/build evidence remains valid for the unchanged
+application source. A new remote CI run is required to establish successful
+fresh-checkout installation and completion within the unchanged job deadline;
+local unit tests do not prove that timing result. Do not merge PR 46 until all
+required checks pass. The original plan is unchanged and S21 has not started.
+
+
+The amended jobs lock also passed the supported OSV vulnerability audit with no
+known vulnerabilities. The initial PyPI audit lookup hit a network read timeout;
+that lookup is not counted as a pass, and no timeout or vulnerability threshold
+was changed. The full combined dependency dry run resolved 76 packages without
+conflicting pins. Final Git checks confirm no staged changes and unchanged HEAD.
+Proposed follow-up commit: `fix S20 CI dependency and runtime verification setup`.

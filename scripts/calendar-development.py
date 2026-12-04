@@ -9,6 +9,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from acceptance_builds import run as compose_process
+
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location(
     "account_operations", ROOT / "scripts/account-management-development.py"
@@ -51,7 +53,7 @@ def environment():
 
 
 def compose(*args, capture=False):
-    return subprocess.run(
+    return compose_process(
         [
             "docker",
             "compose",

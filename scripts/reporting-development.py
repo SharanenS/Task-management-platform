@@ -5,9 +5,10 @@ import importlib.util
 import json
 import os
 import secrets
-import subprocess
 import sys
 from pathlib import Path
+
+from acceptance_builds import run as compose_process
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location(
@@ -51,7 +52,7 @@ def compose(*args, capture=False):
         "compose.notifications.yaml",
         "compose.reporting.yaml",
     )
-    return subprocess.run(
+    return compose_process(
         [
             "docker",
             "compose",

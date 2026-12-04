@@ -17,6 +17,7 @@ LEGACY_JOBS = (
     "reliability-and-recovery",
 )
 REQUIRED_FILES = (
+    "scripts/acceptance_builds.py",
     "compose.reporting.yaml",
     "services/jobs/jobs/domain.py",
     "services/jobs/jobs/worker.py",
@@ -373,6 +374,8 @@ def check_repository(root: Path) -> list[str]:
             errors.append(f"Legacy CI gate or relocated execution root is missing: {name}")
         if f"needs.{name}.result" not in ci:
             errors.append(f"Mandatory CI result is not checked: {name}")
+    if 'TASKSPACE_CI_BUILD_ONCE: "1"' not in ci:
+        errors.append("CI exact-image reuse guard is missing")
     if "needs.s1-authentication.result" not in ci or "  s1-authentication:" not in ci:
         errors.append("S1 authentication CI gate is missing")
     for required in (
