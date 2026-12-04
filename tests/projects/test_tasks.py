@@ -4,7 +4,13 @@ from uuid import uuid4
 
 import pytest
 from project_work.memberships import MembershipService
-from project_work.models import DeliveryState, ProjectMember, TaskAssignment, TaskChange, WorkTask
+from project_work.models import (
+    DeliveryState,
+    ProjectMember,
+    TaskAssignment,
+    TaskChange,
+    WorkTask,
+)
 from project_work.projects import ProjectError
 from project_work.tasks import TaskService
 from sqlalchemy import select

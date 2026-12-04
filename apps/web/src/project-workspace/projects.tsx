@@ -202,6 +202,10 @@ export async function ProjectDetails({ id }: { id: string }) {
               Project coordination
             </Link>
             {" · "}
+            <Link href={`${root}/${project.id}/handover`}>
+              Ownership handover
+            </Link>
+            {" · "}
             <Link href={`${root}/${project.id}/oversight`}>
               Delivery oversight
             </Link>

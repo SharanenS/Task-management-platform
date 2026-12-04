@@ -23,6 +23,7 @@ from project_work.models import (
     Project,
     ProjectMember,
     ProjectMembershipChange,
+    ProjectOwnershipChange,
     ProjectPreview,
     ReviewFallback,
     ScheduleChange,
@@ -373,6 +374,35 @@ def main():
                 run in h["label"] for h in json.loads(row.config)["holidays"]
             ):
                 raise ValueError("Calendar fixture ownership mismatch")
+        handovers = s.scalars(
+            select(ProjectOwnershipChange).where(
+                ProjectOwnershipChange.project_id.in_([r.id for r in projects])
+                | ProjectOwnershipChange.actor_id.in_(actors)
+            )
+        ).all()
+        if any(
+            r.issuer != issuer
+            or r.project_id not in {p.id for p in projects}
+            or r.actor_id not in actors
+            or r.owner_id not in actors
+            or r.previous_owner_id not in actors
+            or run not in r.reason
+            for r in handovers
+        ):
+            raise ValueError("Handover fixture ownership mismatch")
+        if value["action"] == "cleanup":
+            s.execute(
+                delete(ProjectOwnershipChange).where(
+                    ProjectOwnershipChange.id.in_([r.id for r in handovers])
+                )
+            )
+            s.flush()
+            if s.scalar(
+                select(ProjectOwnershipChange.id).where(
+                    ProjectOwnershipChange.project_id.in_([r.id for r in projects])
+                )
+            ):
+                raise ValueError("Handover cleanup incomplete")
         project_ids = [r.id for r in projects]
         preview_ids = [r.id for r in previews]
         version_ids = [r.id for r in versions]
@@ -459,6 +489,7 @@ def main():
             "coordinationFollowUps": len(follow_ups),
             "memberships": len(members),
             "membershipChanges": len(changes),
+            "ownershipChanges": len(handovers),
             "projects": len(projects),
             "previews": len(previews),
             "versions": len(versions),

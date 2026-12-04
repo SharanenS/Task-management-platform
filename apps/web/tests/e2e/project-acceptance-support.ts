@@ -66,7 +66,8 @@ export class ProjectAcceptance {
     | "s15"
     | "s16"
     | "s17"
-    | "s18" = "s7";
+    | "s18"
+    | "s19" = "s7";
   receiptPath = resolve(`../../.local/auth/runs/${this.runId}.json`);
   write(status: string, extra: Record<string, unknown> = {}) {
     mkdirSync(resolve("../../.local/auth/runs"), { recursive: true });
@@ -565,6 +566,8 @@ export class ProjectAcceptance {
       JSON.stringify({ stage: this.boundary, project }, null, 2),
     );
   }
+  requiresLifecycleCleanup = false;
+  lifecycleCleanupVerified = false;
   requiresOrganizationCleanup = false;
   organizationCleanupVerified = false;
   cleanupFailure: unknown;
@@ -590,6 +593,14 @@ export class ProjectAcceptance {
         await this.owned();
         if (this.secondary.id) await this.owned(this.secondary);
         if (this.peer.id) await this.owned(this.peer);
+        if (this.requiresLifecycleCleanup) {
+          expect(this.people("lifecycle_cleanup").cleaned).toBe(true);
+          const lifecycle = this.people("lifecycle_inspect");
+          expect(lifecycle.cases).toBe(0);
+          expect(lifecycle.events).toBe(0);
+          expect(lifecycle.accountAudits).toBe(0);
+          this.lifecycleCleanupVerified = true;
+        }
         if (this.requiresOrganizationCleanup) {
           expect(this.people("organization_cleanup").cleaned).toBe(true);
           const organization = this.people("organization_inspect");
@@ -606,6 +617,7 @@ export class ProjectAcceptance {
             check.calendarPreviews === 0 &&
             check.memberships === 0 &&
             check.membershipChanges === 0 &&
+            check.ownershipChanges === 0 &&
             check.coordinationResponses === 0 &&
             check.coordinationRecords === 0 &&
             check.coordinationRecipients === 0 &&
@@ -725,6 +737,9 @@ export class ProjectAcceptance {
       Object.values(proof).every(Boolean) &&
       (!this.requiresSessionCleanup || this.sessionCleanupVerified);
     this.write(clean ? "cleaned" : "blocked", {
+      lifecycleCleanupVerified: this.requiresLifecycleCleanup
+        ? this.lifecycleCleanupVerified
+        : undefined,
       identityRemoved: proof.identities,
       peerIdentityRemoved: this.peer.id ? proof.identities : undefined,
       peerAccountRemoved: this.peer.id ? proof.peer : undefined,

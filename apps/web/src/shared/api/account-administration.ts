@@ -9,6 +9,11 @@ export class ProjectChangeRejected extends Error {
     super("Project request rejected");
   }
 }
+export class LifecycleChangeRejected extends Error {
+  constructor(readonly reason: string) {
+    super("Employment request rejected");
+  }
+}
 export class HrChangeRejected extends Error {
   constructor(readonly reason: string) {
     super("Employment request rejected");
@@ -61,6 +66,14 @@ export async function administrationRequest<T, V>(
     )
   )
     throw new AccountDenied();
+  const lifecycleError = value.errors?.find(
+    (e: { extensions?: { code?: string; reason?: string } }) =>
+      e.extensions?.code === "LIFECYCLE_REJECTED",
+  );
+  if (lifecycleError)
+    throw new LifecycleChangeRejected(
+      lifecycleError.extensions.reason ?? "employment_rejected",
+    );
   const hrError = value.errors?.find(
     (e: { extensions?: { code?: string; reason?: string } }) =>
       e.extensions?.code === "HR_REJECTED",

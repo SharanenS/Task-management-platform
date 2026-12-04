@@ -2,7 +2,11 @@ from dataclasses import replace
 from uuid import uuid4
 
 import pytest
-from project_work.delivery_inputs import advance_schedule, open_escalation, record_assessment
+from project_work.delivery_inputs import (
+    advance_schedule,
+    open_escalation,
+    record_assessment,
+)
 from project_work.models import OwnerEscalation
 
 from .fixture import owner_rows

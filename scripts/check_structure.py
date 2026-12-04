@@ -17,6 +17,16 @@ LEGACY_JOBS = (
     "reliability-and-recovery",
 )
 REQUIRED_FILES = (
+    "scripts/run-s19-source-checks.py",
+    "scripts/lifecycle-development.py",
+    "scripts/verify-lifecycle-postgres.py",
+    "services/people/people/lifecycle.py",
+    "services/people/people/work_reference.py",
+    "services/people/migrations/versions/0005_employment_lifecycle.py",
+    "services/project-work/project_work/handover.py",
+    "services/project-work/migrations/versions/0011_project_handover.py",
+    "services/gateway/gateway/lifecycle_schema.py",
+    "apps/web/tests/e2e/employment-lifecycle.spec.ts",
     "scripts/run-s18-source-checks.py",
     "scripts/hr-development.py",
     "services/people/people/hr.py",
@@ -245,6 +255,15 @@ def check_repository(root: Path) -> list[str]:
         errors.append("S8 membership browser acceptance is missing from full lifecycle")
     if 'specs.append("tests/e2e/manager-projects.spec.ts")' not in runner_source:
         errors.append("S7 project browser acceptance is missing from full lifecycle")
+    if 'specs.append("tests/e2e/employment-lifecycle.spec.ts")' not in runner_source:
+        errors.append("S19 employment lifecycle browser acceptance is missing")
+    for command in (
+        "python scripts/run-s19-source-checks.py",
+        "python scripts/lifecycle-development.py up --apply-migration",
+        "python scripts/verify-lifecycle-postgres.py",
+    ):
+        if command not in ci_source:
+            errors.append("S19 employment lifecycle checks must remain in CI")
     if 'specs.append("tests/e2e/hr-employment.spec.ts")' not in runner_source:
         errors.append("S18 HR browser acceptance is missing from full lifecycle")
     if 'specs.append("tests/e2e/employee-interactions.spec.ts")' not in runner_source:

@@ -106,3 +106,46 @@ class ProjectDirectory:
                 }
                 for r in rows
             ]
+
+    def owners(self, identity, account_id=None, page=0):
+        if type(page) is not int or not 0 <= page <= 10000:
+            raise ValueError("Invalid page")
+        with self.sessions() as s:
+            actor = resolve_actor(s, identity)
+            if actor.company_roles not in {("ADMIN",), ("MANAGER",)}:
+                raise AccessDenied()
+            query = (
+                select(Account)
+                .join(EmployeeProfile)
+                .where(
+                    Account.issuer == identity.issuer,
+                    EmployeeProfile.issuer == identity.issuer,
+                    Account.active.is_(True),
+                    EmployeeProfile.active.is_(True),
+                    select(func.count())
+                    .select_from(CompanyRoleGrant)
+                    .where(CompanyRoleGrant.account_id == Account.id)
+                    .correlate(Account)
+                    .scalar_subquery()
+                    == 1,
+                    Account.grants.any(CompanyRoleGrant.role.in_(["ADMIN", "MANAGER"])),
+                )
+                .options(selectinload(Account.profile), selectinload(Account.grants))
+            )
+            if account_id is not None:
+                query = query.where(Account.id == str(UUID(account_id)))
+            rows = s.scalars(
+                query.order_by(EmployeeProfile.display_name, Account.id).offset(page * 25).limit(26)
+            ).all()
+            values = [
+                {
+                    "account_id": r.id,
+                    "display_name": r.profile.display_name,
+                    "role": r.grants[0].role,
+                    "active": True,
+                }
+                for r in rows
+            ]
+            if account_id is not None:
+                return values[0] if values else {"account_id": account_id, "active": False}
+            return {"candidates": values[:25], "has_more": len(values) > 25}

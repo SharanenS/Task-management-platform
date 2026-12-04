@@ -25,7 +25,10 @@ def main():
     if args.action == "preflight":
         return 0
     result = calendar.compose("exec", "-T", "people", "alembic", "current", capture=True)
-    if result.returncode or "0004_company_structure (head)" not in result.stdout:
+    if result.returncode or not any(
+        revision + " (head)" in result.stdout
+        for revision in ("0004_company_structure", "0005_employment_lifecycle")
+    ):
         raise RuntimeError("S18 people schema prerequisite unavailable")
     for service in services:
         if calendar.compose("build", service).returncode:

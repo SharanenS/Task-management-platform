@@ -7,7 +7,11 @@ from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from project_work.coordination import CoordinationService
-from project_work.delivery_inputs import advance_schedule, open_escalation, record_assessment
+from project_work.delivery_inputs import (
+    advance_schedule,
+    open_escalation,
+    record_assessment,
+)
 from project_work.memberships import MembershipService
 from project_work.models import Base
 from project_work.owner_decisions import OwnerDecisionService

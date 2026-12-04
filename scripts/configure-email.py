@@ -5,7 +5,12 @@ import getpass
 import sys
 import warnings
 
-from email_delivery import SENDER, EmailConfigurationError, configure_gmail, delivery_status
+from email_delivery import (
+    SENDER,
+    EmailConfigurationError,
+    configure_gmail,
+    delivery_status,
+)
 
 
 def main():

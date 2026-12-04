@@ -8,7 +8,11 @@ import pytest
 from fastapi.testclient import TestClient
 from gateway.app import create_app as gateway_app
 from project_work.app import create_app
-from project_work.delivery_inputs import advance_schedule, open_escalation, record_assessment
+from project_work.delivery_inputs import (
+    advance_schedule,
+    open_escalation,
+    record_assessment,
+)
 from project_work.models import Base
 from project_work.projects import ProjectActor, ProjectService
 from project_work.service import CalendarService

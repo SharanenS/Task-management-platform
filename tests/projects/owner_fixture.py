@@ -6,7 +6,12 @@ import sys
 from datetime import timedelta
 from uuid import UUID, uuid5
 
-from project_work.calendar import local_boundary, normalize, timezone_rules, working_hours
+from project_work.calendar import (
+    local_boundary,
+    normalize,
+    timezone_rules,
+    working_hours,
+)
 from project_work.delivery_inputs import (
     advance_schedule,
     open_escalation,

@@ -22,7 +22,10 @@ def test_response_schema_is_additive_and_retained_history_blocks_downgrade(tmp_p
     command.upgrade(cfg, "head")
     with engine.connect() as c:
         assert compare_metadata(MigrationContext.configure(c), Base.metadata) == []
-        assert set(inspect(c).get_table_names()) - before == {"coordination_responses"}
+        assert set(inspect(c).get_table_names()) - before == {
+            "coordination_responses",
+            "project_ownership_changes",
+        }
     command.downgrade(cfg, "0009_task_extensions")
     command.upgrade(cfg, "head")
     with engine.begin() as c:

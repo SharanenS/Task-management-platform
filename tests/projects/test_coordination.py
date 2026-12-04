@@ -6,7 +6,12 @@ import pytest
 from project_work.coordination import CoordinationService
 from project_work.coordination_contracts import response_contract
 from project_work.memberships import MembershipService
-from project_work.models import CoordinationFollowUp, CoordinationRecord, Project, ProjectMember
+from project_work.models import (
+    CoordinationFollowUp,
+    CoordinationRecord,
+    Project,
+    ProjectMember,
+)
 from project_work.projects import ProjectError
 from sqlalchemy import select
 

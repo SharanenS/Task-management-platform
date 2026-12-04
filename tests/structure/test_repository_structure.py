@@ -492,6 +492,18 @@ class RepositoryStructureTests(unittest.TestCase):
             )
         )
 
+    def test_employment_lifecycle_checks_cannot_be_omitted(self) -> None:
+        ci = self.fixture / ".github/workflows/ci.yml"
+        ci.write_text(
+            ci.read_text(encoding="utf-8").replace(
+                "python scripts/run-s19-source-checks.py", "echo omitted"
+            ),
+            encoding="utf-8",
+        )
+        self.assertTrue(
+            any("S19 employment lifecycle" in e for e in structure.check_repository(self.fixture))
+        )
+
     def test_hr_checks_cannot_be_omitted(self) -> None:
         ci = self.fixture / ".github/workflows/ci.yml"
         ci.write_text(

@@ -62,6 +62,7 @@ def main() -> int:
     parser.add_argument("--execution-only", action="store_true")
     parser.add_argument("--interactions-only", action="store_true")
     parser.add_argument("--hr-only", action="store_true")
+    parser.add_argument("--lifecycle-only", action="store_true")
     parser.add_argument("--auth-core-only", action="store_true")
     args = parser.parse_args()
     focuses = [
@@ -82,6 +83,7 @@ def main() -> int:
         args.execution_only,
         args.interactions_only,
         args.hr_only,
+        args.lifecycle_only,
         args.auth_core_only,
     ]
     if sum(focuses) > 1 or (args.recovery and any(focuses)):
@@ -145,7 +147,8 @@ def main() -> int:
     from email_delivery import assert_capture_delivery
 
     if not (
-        args.hr_only
+        args.lifecycle_only
+        or args.hr_only
         or args.auth_core_only
         or args.admin_only
         or args.account_entry_only
@@ -173,7 +176,9 @@ def main() -> int:
         ["tests/e2e/recovery.spec.ts"]
         if args.recovery
         else (
-            ["tests/e2e/hr-employment.spec.ts"]
+            ["tests/e2e/employment-lifecycle.spec.ts"]
+            if args.lifecycle_only
+            else ["tests/e2e/hr-employment.spec.ts"]
             if args.hr_only
             else ["tests/e2e/employee-interactions.spec.ts"]
             if args.interactions_only
@@ -213,6 +218,7 @@ def main() -> int:
         specs.append("tests/e2e/employee-execution.spec.ts")
         specs.append("tests/e2e/employee-interactions.spec.ts")
         specs.append("tests/e2e/hr-employment.spec.ts")
+        specs.append("tests/e2e/employment-lifecycle.spec.ts")
     try:
         result = subprocess.run(
             [
@@ -267,7 +273,7 @@ def main() -> int:
     if not args.recovery:
         created_receipts = set(receipt_dir.glob("*.json")) - prior_receipts
         if not created_receipts or (
-            code == 0 and len(created_receipts) != (1 if any(focuses) else 13)
+            code == 0 and len(created_receipts) != (1 if any(focuses) else 14)
         ):
             raise RuntimeError("Acceptance identity creation scope was incomplete")
         for path in created_receipts:
@@ -334,6 +340,18 @@ def main() -> int:
                 raise RuntimeError("Scoped owner-decision cleanup was not verified")
             if args.coordination_only and receipt.get("coordinationCleanupVerified") is not True:
                 raise RuntimeError("Scoped coordination cleanup was not verified")
+            if args.lifecycle_only and not all(
+                receipt.get(key) is True
+                for key in (
+                    "lifecycleCleanupVerified",
+                    "organizationCleanupVerified",
+                    "sessionCleanupVerified",
+                    "peerIdentityRemoved",
+                    "peerAccountRemoved",
+                    "taskCleanupVerified",
+                )
+            ):
+                raise RuntimeError("Employment lifecycle cleanup scope incomplete")
             if args.hr_only and receipt.get("sessionCleanupVerified") is not True:
                 raise RuntimeError("HR application session cleanup was not verified")
             if receipt.get("status") != "cleaned" or not all(
@@ -358,7 +376,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("ownerCleanupVerified") is True
                 for path in created_receipts
             )
-            != 12
+            != 13
         ):
             raise RuntimeError("Full lifecycle owner-decision cleanup scope was incomplete")
         if (
@@ -367,7 +385,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("taskCleanupVerified") is True
                 for path in created_receipts
             )
-            != 12
+            != 13
         ):
             raise RuntimeError("Full lifecycle task cleanup scope was incomplete")
         if (
@@ -377,7 +395,7 @@ def main() -> int:
                 and json.loads(path.read_text(encoding="utf-8")).get("peerAccountRemoved") is True
                 for path in created_receipts
             )
-            != 7
+            != 8
         ):
             raise RuntimeError("Full lifecycle third employee cleanup was incomplete")
         if (
@@ -386,7 +404,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("scheduleCleanupVerified") is True
                 for path in created_receipts
             )
-            != 12
+            != 13
         ):
             raise RuntimeError("Full lifecycle schedule cleanup scope was incomplete")
         if (
@@ -395,7 +413,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("reviewCleanupVerified") is True
                 for path in created_receipts
             )
-            != 12
+            != 13
         ):
             raise RuntimeError("Full lifecycle review cleanup scope was incomplete")
         if (
@@ -404,16 +422,27 @@ def main() -> int:
                 json.loads(p.read_text(encoding="utf-8")).get("extensionCleanupVerified") is True
                 for p in created_receipts
             )
-            != 12
+            != 13
         ):
             raise RuntimeError("Full lifecycle extension cleanup scope incomplete")
+        if (
+            not any(focuses)
+            and sum(
+                json.loads(path.read_text(encoding="utf-8")).get("lifecycleCleanupVerified") is True
+                for path in created_receipts
+            )
+            != 1
+        ):
+            raise RuntimeError("Full employment lifecycle cleanup scope incomplete")
         print(
             "Scoped disposable identity cleanup and bootstrap/grant preservation verified.",
             flush=True,
         )
     report = json.loads((ROOT / "apps/web/test-results/s1-acceptance.json").read_text())
     expected = (
-        4
+        6
+        if args.lifecycle_only
+        else 4
         if args.hr_only
         else 6
         if args.interactions_only
@@ -451,7 +480,7 @@ def main() -> int:
             or args.organization_only
             or args.projects_only
         )
-        else (2 if args.recovery else 64)
+        else (2 if args.recovery else 70)
     )
     if (
         code
@@ -464,7 +493,9 @@ def main() -> int:
     destination = ROOT / "test-results/reports/s1"
     destination.mkdir(parents=True, exist_ok=True)
     scope = (
-        "hr-employment"
+        "employment-lifecycle"
+        if args.lifecycle_only
+        else "hr-employment"
         if args.hr_only
         else "employee-interactions"
         if args.interactions_only

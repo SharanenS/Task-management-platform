@@ -8,10 +8,12 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -173,6 +175,69 @@ class OrganizationAudit(Base):
     entity_kind: Mapped[str] = mapped_column(String(20))
     action: Mapped[str] = mapped_column(String(32))
     intent_hash: Mapped[str] = mapped_column(String(64))
+    before: Mapped[str] = mapped_column(Text)
+    after: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+
+class EmploymentCase(Base):
+    __tablename__ = "employment_cases"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('ONBOARDING','TRANSFER','OFFBOARDING')", name="ck_employment_kind"
+        ),
+        CheckConstraint("state IN ('OPEN','COMPLETE','CANCELLED')", name="ck_employment_state"),
+        CheckConstraint(
+            "access_state IN ('NONE','PENDING','RESOLVED','DECLINED')", name="ck_employment_access"
+        ),
+        CheckConstraint("version >= 1", name="ck_employment_version"),
+        Index(
+            "uq_open_employment_case",
+            "employee_id",
+            unique=True,
+            postgresql_where=text("state = 'OPEN'"),
+            sqlite_where=text("state = 'OPEN'"),
+        ),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    issuer: Mapped[str] = mapped_column(String(512))
+    employee_id: Mapped[str] = mapped_column(
+        ForeignKey("employee_profiles.id", ondelete="RESTRICT"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(20))
+    state: Mapped[str] = mapped_column(String(16), default="OPEN")
+    access_state: Mapped[str] = mapped_column(String(16), default="NONE")
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    employee_version: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(String(1000))
+    department_id: Mapped[str | None] = mapped_column(
+        ForeignKey("departments.id", ondelete="RESTRICT")
+    )
+    job_title_id: Mapped[str | None] = mapped_column(
+        ForeignKey("job_titles.id", ondelete="RESTRICT")
+    )
+    manager_id: Mapped[str | None] = mapped_column(
+        ForeignKey("employee_profiles.id", ondelete="RESTRICT")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+
+class EmploymentEvent(Base):
+    __tablename__ = "employment_events"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    case_id: Mapped[str] = mapped_column(
+        ForeignKey("employment_cases.id", ondelete="RESTRICT"), index=True
+    )
+    request_id: Mapped[str] = mapped_column(String(36), unique=True)
+    request_hash: Mapped[str] = mapped_column(String(64))
+    actor_id: Mapped[str] = mapped_column(ForeignKey("accounts.id", ondelete="RESTRICT"))
+    actor_name: Mapped[str] = mapped_column(String(150))
+    action: Mapped[str] = mapped_column(String(24))
+    note: Mapped[str] = mapped_column(String(1000))
     before: Mapped[str] = mapped_column(Text)
     after: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(

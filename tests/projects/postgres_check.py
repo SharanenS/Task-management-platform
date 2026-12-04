@@ -7,7 +7,13 @@ from uuid import uuid4
 
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from project_work.models import Base, CalendarPreview, CalendarVersion, Project, ProjectPreview
+from project_work.models import (
+    Base,
+    CalendarPreview,
+    CalendarVersion,
+    Project,
+    ProjectPreview,
+)
 from project_work.projects import ProjectActor, ProjectError, ProjectService
 from project_work.service import CalendarService
 from sqlalchemy import create_engine, delete, select

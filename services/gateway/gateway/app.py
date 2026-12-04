@@ -19,6 +19,7 @@ from taskspace_security.tokens import TokenVerifier
 from .calendar_schema import CalendarMutation, CalendarQuery
 from .extension_schema import ExtensionMutation, ExtensionQuery
 from .hr_schema import HrMutation, HrQuery
+from .lifecycle_schema import LifecycleMutation, LifecycleQuery
 from .organization_schema import OrganizationMutation, OrganizationQuery
 from .owner_schema import OwnerMutation, OwnerQuery
 from .personal_schema import PersonalWorkQuery
@@ -130,6 +131,7 @@ class ActorContext(BaseContext):
 
 @strawberry.type
 class Query(
+    LifecycleQuery,
     HrQuery,
     OrganizationQuery,
     CalendarQuery,
@@ -174,6 +176,7 @@ class Query(
 
 @strawberry.type
 class Mutation(
+    LifecycleMutation,
     HrMutation,
     OrganizationMutation,
     CalendarMutation,
@@ -396,6 +399,115 @@ def create_app(settings=None, verifier=None, transport=None):
 
         async def organization(command, value):
             return await administer(command, value, "organization")
+
+        async def employment(command, value):
+            coordination = command in {"workspace", "change", "responsibilities"}
+            if viewer.company_roles not in (
+                [["ADMIN"], ["HR"]] if coordination else [["ADMIN"], ["MANAGER"]]
+            ):
+                raise GraphQLError("Access denied", extensions={"code": "FORBIDDEN"})
+            origin = (
+                people_url
+                if command in {"workspace", "change"}
+                else os.environ.get("PROJECT_WORK_URL", "http://project-work:8000")
+            )
+            boundary = urlsplit(origin)
+            if (
+                boundary.username
+                or boundary.password
+                or boundary.query
+                or boundary.fragment
+                or boundary.path not in {"", "/"}
+                or not boundary.netloc
+                or (
+                    boundary.scheme != "https"
+                    and not (
+                        os.environ.get("AUTH_ALLOW_LOCAL_HTTP") == "true"
+                        and origin in {"http://people:8000", "http://project-work:8000"}
+                    )
+                )
+            ):
+                raise GraphQLError(
+                    "Service unavailable", extensions={"code": "SERVICE_UNAVAILABLE"}
+                )
+            try:
+                key = (
+                    settings.service_key
+                    if command in {"workspace", "change"}
+                    else os.environ["PROJECT_WORK_SERVICE_KEY"]
+                )
+                if len(key) < 43:
+                    raise ValueError("Invalid service credential")
+                paths = {
+                    "workspace": "/internal/employment-lifecycle",
+                    "change": "/internal/employment-lifecycle",
+                    "transfer": "/internal/project-handover",
+                    "candidates": "/internal/project-handover-candidates",
+                }
+                if command in {"history", "responsibilities"}:
+                    paths[command] = (
+                        "/internal/project-handover/"
+                        if command == "history"
+                        else "/internal/employment-responsibilities/"
+                    ) + str(UUID(value["id"]))
+                async with httpx.AsyncClient(
+                    timeout=20, transport=transport, follow_redirects=False
+                ) as client:
+                    headers = {"Authorization": authorization, "X-Service-Key": key}
+                    url = origin.rstrip("/") + paths[command]
+                    if command in {"change", "transfer"}:
+                        response = await client.post(url, json=value, headers=headers)
+                    else:
+                        response = await client.get(
+                            url,
+                            params={k: v for k, v in value.items() if k != "id"},
+                            headers=headers,
+                        )
+                if response.status_code in {401, 403}:
+                    raise GraphQLError("Access denied", extensions={"code": "FORBIDDEN"})
+                if response.status_code in {400, 404, 409, 422}:
+                    reason = response.json().get("detail")
+                    known = {
+                        "stale_employee",
+                        "stale_employment_case",
+                        "employment_case_already_open",
+                        "lifecycle_replay_mismatch",
+                        "confirmation_required",
+                        "invalid_lifecycle_command",
+                        "invalid_lifecycle_note",
+                        "employment_case_not_found",
+                        "invalid_access_request",
+                        "access_request_pending",
+                        "provisioning_incomplete",
+                        "deactivation_incomplete",
+                        "admin_access_resolution_required",
+                        "handover_incomplete",
+                        "reporting_cycle",
+                        "inactive_manager",
+                        "inactive_or_invalid_structure",
+                        "stale_project",
+                        "ineligible_project_owner",
+                        "owner_unchanged",
+                        "handover_replay_mismatch",
+                        "project_not_found",
+                    }
+                    raise GraphQLError(
+                        "Employment request rejected",
+                        extensions={
+                            "code": "LIFECYCLE_REJECTED",
+                            "reason": reason
+                            if isinstance(reason, str) and reason in known
+                            else "employment_rejected",
+                        },
+                    )
+                response.raise_for_status()
+                return response.json()
+            except GraphQLError:
+                raise
+            except Exception:
+                raise GraphQLError(
+                    "Service unavailable", extensions={"code": "SERVICE_UNAVAILABLE"}
+                ) from None
 
         async def hr(command, value):
             if viewer.company_roles != ["HR"]:
@@ -948,9 +1060,11 @@ def create_app(settings=None, verifier=None, transport=None):
                     "Service unavailable", extensions={"code": "SERVICE_UNAVAILABLE"}
                 ) from None
 
-        return ActorContext(
+        result = ActorContext(
             viewer, load_admin_workspace, administer, organization, calendar, projects, hr
         )
+        result.employment = employment
+        return result
 
     app.include_router(
         GraphQLRouter(
