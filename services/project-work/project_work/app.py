@@ -8,6 +8,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
+from taskspace_security.report_access import delegated_identity
 from taskspace_security.settings import SecuritySettings
 from taskspace_security.tokens import TokenVerifier
 
@@ -20,6 +21,7 @@ from .notification_events import NotificationEvents
 from .owner_decisions import OwnerDecisionService
 from .personal_work import PersonalWorkService
 from .projects import ProjectActor, ProjectError, ProjectService
+from .reporting import WorkReporting
 from .review_fallbacks import ReviewFallbackService
 from .reviews import ReviewService
 from .scheduling import SchedulingService
@@ -85,6 +87,45 @@ def create_app(
     extensions = ExtensionService(sessions)
     personal_work = PersonalWorkService(sessions)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.post("/internal/reports/work")
+    def work_report(request: Request, value: dict):
+        try:
+            if set(value) != {"requester", "project_id"}:
+                raise HTTPException(400, "Invalid report")
+            identity = delegated_identity(request.headers, value["requester"], settings.issuer)
+
+            def report_authority():
+                with httpx.Client(
+                    timeout=5, transport=people_transport, follow_redirects=False
+                ) as client:
+                    response = client.post(
+                        people_url.rstrip("/") + "/internal/reports/actor",
+                        headers={"X-Report-Source-Key": os.environ["REPORT_SOURCE_KEY"]},
+                        json={"issuer": identity.issuer, "subject": identity.subject},
+                    )
+                if response.status_code in {401, 403}:
+                    raise HTTPException(403, "Access denied")
+                response.raise_for_status()
+                actor = response.json()
+                if actor.get("company_roles") not in [["ADMIN"], ["MANAGER"], ["EMPLOYEE"]]:
+                    raise HTTPException(403, "Access denied")
+                return ProjectActor(
+                    identity.issuer,
+                    identifier(actor["account_id"]),
+                    actor["company_roles"][0],
+                    actor["display_name"],
+                )
+
+            return WorkReporting(sessions).snapshot(report_authority, value["project_id"])
+        except PermissionError:
+            raise HTTPException(401, "Authentication required") from None
+        except ProjectError as error:
+            raise HTTPException(error.status, error.code) from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Report unavailable") from None
 
     def authority(request, project_access=False, employment_access=False):
         key = request.headers.get("x-service-key", "")

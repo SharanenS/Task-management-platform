@@ -14,8 +14,19 @@ spec.loader.exec_module(module)
 
 
 def preflight():
-    # The account probe also runs after the complete S17 stack is started.
-    module.account.SERVICES.update({"project-work", "project-work-db", "notifications"})
+    # The account probe also runs after the complete S20 stack is started.
+    module.account.SERVICES.update(
+        {
+            "project-work",
+            "project-work-db",
+            "notifications",
+            "jobs",
+            "report-db",
+            "report-broker",
+            "report-worker",
+            "report-publisher",
+        }
+    )
     module.preflight()
 
 

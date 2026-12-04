@@ -487,6 +487,7 @@ type ManagedEmployee {
 }
 
 type Mutation {
+  requestReport(input: RequestReport!): ReportJob!
   changeEmploymentLifecycle(input: EmploymentCommand!): EmploymentChangeResult!
   transferProjectOwnership(input: OwnershipTransfer!): OrganizationChangeResult!
   changeHrEmployment(input: HrEmploymentInput!): OrganizationChangeResult!
@@ -846,6 +847,10 @@ input PublishCalendarInput {
 }
 
 type Query {
+  roleReport(kind: String!, projectId: ID = null): ReportSnapshot!
+  reportJobs(page: Int! = 0): ReportJobList!
+  reportJob(id: ID!): ReportJob!
+  reportDownload(id: ID!): ReportDownload!
   employmentLifecycle(page: Int! = 0): EmploymentWorkspace!
   employmentResponsibilities(employeeId: ID!): EmploymentResponsibilities!
   ownershipCandidates(page: Int! = 0): OwnershipCandidates!
@@ -907,6 +912,52 @@ input RecoverAccountInput {
   operationId: ID!
 }
 
+type ReportCount {
+  label: String!
+  value: Int!
+}
+
+type ReportDownload {
+  csv: String!
+  filename: String!
+}
+
+type ReportJob {
+  id: ID!
+  kind: String!
+  projectId: ID
+  state: String!
+  failureCode: String
+  createdAt: String!
+  completedAt: String
+  expiresAt: String!
+  rowCount: Int
+  title: String
+}
+
+type ReportJobList {
+  items: [ReportJob!]!
+  hasMore: Boolean!
+}
+
+type ReportRow {
+  key: String!
+  cells: [String!]!
+}
+
+type ReportSnapshot {
+  title: String!
+  scope: String!
+  generatedAt: String!
+  note: String!
+  columns: [String!]!
+  rows: [ReportRow!]!
+  totalRows: Int!
+  metrics: [ReportCount!]!
+  distribution: [ReportCount!]!
+  trend: [ReportCount!]!
+}
+
 input RequestExtensionInput {
   projectId: ID!
   taskId: ID!
@@ -916,6 +967,13 @@ input RequestExtensionInput {
   days: Int!
   reason: String!
   confirm: Boolean!
+}
+
+input RequestReport {
+  requestId: ID!
+  kind: String!
+  confirm: Boolean!
+  projectId: ID = null
 }
 
 input RespondCoordinationInput {

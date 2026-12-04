@@ -24,6 +24,7 @@ from .organization_schema import OrganizationMutation, OrganizationQuery
 from .owner_schema import OwnerMutation, OwnerQuery
 from .personal_schema import PersonalWorkQuery
 from .project_schema import ProjectMutation, ProjectQuery
+from .report_schema import ReportMutation, ReportQuery
 from .review_schema import CompletionMutation, CompletionQuery
 from .schedule_schema import ScheduleMutation, ScheduleQuery
 from .task_schema import TaskMutation, TaskQuery
@@ -131,6 +132,7 @@ class ActorContext(BaseContext):
 
 @strawberry.type
 class Query(
+    ReportQuery,
     LifecycleQuery,
     HrQuery,
     OrganizationQuery,
@@ -176,6 +178,7 @@ class Query(
 
 @strawberry.type
 class Mutation(
+    ReportMutation,
     LifecycleMutation,
     HrMutation,
     OrganizationMutation,
@@ -1060,10 +1063,74 @@ def create_app(settings=None, verifier=None, transport=None):
                     "Service unavailable", extensions={"code": "SERVICE_UNAVAILABLE"}
                 ) from None
 
+        async def reporting(command, value):
+            try:
+                origin = os.environ.get("JOBS_URL", "http://jobs:8000")
+                boundary = urlsplit(origin)
+                if (
+                    boundary.username
+                    or boundary.password
+                    or boundary.query
+                    or boundary.fragment
+                    or boundary.path not in {"", "/"}
+                    or not boundary.netloc
+                    or (
+                        boundary.scheme != "https"
+                        and not (
+                            os.environ.get("AUTH_ALLOW_LOCAL_HTTP") == "true"
+                            and origin == "http://jobs:8000"
+                        )
+                    )
+                ):
+                    raise ValueError("Invalid jobs boundary")
+                key = os.environ["JOBS_SERVICE_KEY"]
+                if len(key) < 43:
+                    raise ValueError("Invalid jobs credential")
+                path, params, body = "/internal/reports", None, None
+                method = "GET"
+                if command == "preview":
+                    path += "/preview"
+                    method, body = "POST", value
+                elif command == "request":
+                    method, body = "POST", value
+                elif command == "list":
+                    params = value
+                elif command in {"status", "download"}:
+                    path += "/" + str(UUID(value["id"]))
+                    if command == "download":
+                        path += "/download"
+                else:
+                    raise ValueError("Invalid report operation")
+                async with httpx.AsyncClient(
+                    timeout=20, transport=transport, follow_redirects=False
+                ) as client:
+                    response = await client.request(
+                        method,
+                        origin.rstrip("/") + path,
+                        headers={"Authorization": authorization, "X-Service-Key": key},
+                        params=params,
+                        json=body,
+                    )
+                if response.status_code in {401, 403, 404}:
+                    raise GraphQLError("Report access denied", extensions={"code": "FORBIDDEN"})
+                if response.status_code in {400, 409, 410, 413}:
+                    raise GraphQLError(
+                        "Report request rejected", extensions={"code": "REPORT_REJECTED"}
+                    )
+                response.raise_for_status()
+                return response.json()
+            except GraphQLError:
+                raise
+            except Exception:
+                raise GraphQLError(
+                    "Reports unavailable", extensions={"code": "SERVICE_UNAVAILABLE"}
+                ) from None
+
         result = ActorContext(
             viewer, load_admin_workspace, administer, organization, calendar, projects, hr
         )
         result.employment = employment
+        result.reporting = reporting
         return result
 
     app.include_router(

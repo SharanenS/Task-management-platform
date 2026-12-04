@@ -6,6 +6,7 @@ export function ManagerNavigation() {
   return (
     <nav aria-label="Manager workspace">
       {[
+        { href: "/manager/reports", label: "Reports" },
         { href: "/manager", label: "Overview" },
         { href: "/manager/projects", label: "Projects" },
       ].map((item) => (

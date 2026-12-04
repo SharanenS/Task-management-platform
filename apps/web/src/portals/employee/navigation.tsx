@@ -6,6 +6,7 @@ export function EmployeeNavigation() {
   return (
     <nav aria-label="Employee workspace">
       {[
+        { href: "/employee/reports", label: "Reports" },
         { href: "/employee", label: "Overview" },
         { href: "/employee/projects", label: "Assigned projects" },
       ].map((item) => (

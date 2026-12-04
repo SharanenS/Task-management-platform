@@ -1,0 +1,127 @@
+.report-workspace {
+  color: #dce8f1;
+  max-width: 1300px;
+  margin: auto;
+}
+.report-workspace h1 {
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  font-weight: 600;
+}
+.report-workspace p {
+  line-height: 1.7;
+}
+.report-kicker {
+  color: #7dd8e3;
+  letter-spacing: 0.15em;
+  font-size: 0.75rem;
+}
+.report-metrics,
+.report-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.report-metrics section,
+.report-chart {
+  background: #152a42;
+  border: 1px solid #36516a;
+  border-radius: 18px;
+  padding: 1.25rem;
+}
+.report-metrics h2,
+.report-chart h2 {
+  font-size: 1rem;
+  font-weight: 500;
+}
+.report-metrics p {
+  font-size: 2rem;
+  color: #8be2e8;
+  margin: 0.4rem 0;
+}
+.report-chart svg {
+  width: 100%;
+  height: auto;
+}
+.report-chart svg text {
+  fill: #e4eff6;
+  font: 13px sans-serif;
+}
+.report-chart svg rect {
+  fill: #6bd0dd;
+}
+.report-panel {
+  padding: 1.4rem;
+  background: #f1f5f9;
+  color: #152a42;
+  border-radius: 18px;
+  margin: 1rem 0;
+}
+.report-workspace nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.report-table {
+  overflow: auto;
+}
+.report-workspace table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.85rem;
+}
+.report-workspace th,
+.report-workspace td {
+  padding: 0.65rem;
+  border-bottom: 1px solid #6b8298;
+  overflow-wrap: anywhere;
+}
+.report-workspace caption {
+  text-align: left;
+  padding: 0.6rem 0;
+}
+.report-workspace button {
+  color: #fff;
+  background: #145b72;
+  border: 1px solid #145b72;
+  padding: 0.7rem 1rem;
+  border-radius: 9px;
+  cursor: pointer;
+  margin: 0.7rem 0.5rem 0.7rem 0;
+}
+.report-workspace button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.report-workspace input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-right: 0.6rem;
+}
+.report-workspace a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.report-workspace :is(button, input, a):focus-visible {
+  outline: 3px solid #14a4bc;
+  outline-offset: 3px;
+}
+.report-jobs {
+  list-style: none;
+  padding: 0;
+}
+.report-jobs li {
+  padding: 1rem 0;
+  border-top: 1px solid #a5b8c8;
+}
+@media (max-width: 640px) {
+  .report-panel,
+  .report-chart {
+    padding: 0.9rem;
+  }
+  .report-workspace {
+    min-width: 0;
+  }
+}

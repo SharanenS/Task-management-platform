@@ -303,4 +303,24 @@ See [the S19 contract](docs/s19-lifecycle-contract.md) and
 [verification record](docs/s19-verification.md) for the exact scope, commands,
 actual acceptance results and remaining review gates. The approved additive
 migrations use existing people and project-work databases; no new service is
-introduced. S20 has not started.
+introduced. See the following S20 section for reporting.
+
+## S20 role reporting and queued CSV exports
+
+Role report pages use the existing authorized people and project-work records.
+Employees see current personal assignments; explicit project leaders see their
+team; managers see owned projects; ADMIN sees authorized company work and basic
+employment; HR sees basic employment only. Charts have exact table alternatives,
+and confirmed timeline dates never pretend to be a new forecast.
+
+The new jobs service, private database, RabbitMQ broker, Celery worker and outbox
+publisher generate requester-only CSV snapshots. Generation and download recheck
+current access. Redelivery, interrupted execution and stale workers are fenced;
+results expire after 24 hours. Source-service keys and passwords stay in ignored
+local configuration. No user token is retained in a job or queue message.
+
+See [the S20 contract](docs/s20-reporting-contract.md) and
+[verification record](docs/s20-verification.md) for current results and remaining
+gates. The approved local S20 runtime uses separate report storage and queues.
+Reminder intervals and escalation rules remain undecided;
+no reminder automation or real email is introduced. S21 has not started.

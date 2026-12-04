@@ -6,6 +6,7 @@ export function HrNavigation() {
   return (
     <nav aria-label="HR workspace">
       {[
+        ["/hr/reports", "Reports"],
         ["/hr", "Overview"],
         ["/hr/employees", "Employee directory"],
         ["/hr/organization", "Company structure"],

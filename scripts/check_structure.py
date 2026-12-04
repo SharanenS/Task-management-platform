@@ -17,6 +17,18 @@ LEGACY_JOBS = (
     "reliability-and-recovery",
 )
 REQUIRED_FILES = (
+    "scripts/acceptance_builds.py",
+    "compose.reporting.yaml",
+    "services/jobs/jobs/domain.py",
+    "services/jobs/jobs/worker.py",
+    "services/jobs/jobs/publication.py",
+    "services/jobs/requirements.lock",
+    "services/jobs/migrations/versions/0001_report_exports.py",
+    "scripts/reporting-development.py",
+    "scripts/run-s20-source-checks.py",
+    "scripts/verify-reports-postgres.py",
+    "apps/web/tests/e2e/role-reporting.spec.ts",
+    "apps/web/tests/e2e/report-recovery.spec.ts",
     "scripts/run-s19-source-checks.py",
     "scripts/lifecycle-development.py",
     "scripts/verify-lifecycle-postgres.py",
@@ -258,6 +270,16 @@ def check_repository(root: Path) -> list[str]:
         errors.append("S7 project browser acceptance is missing from full lifecycle")
     if 'specs.append("tests/e2e/employment-lifecycle.spec.ts")' not in runner_source:
         errors.append("S19 employment lifecycle browser acceptance is missing")
+    if 'specs.append("tests/e2e/role-reporting.spec.ts")' not in runner_source:
+        errors.append("S20 role reporting browser acceptance is missing")
+    for command in (
+        "python scripts/run-s20-source-checks.py",
+        "python scripts/reporting-development.py up --apply-migration",
+        "python scripts/verify-reports-postgres.py",
+        "python scripts/run-s1-acceptance.py --project desktop --report-recovery-only",
+    ):
+        if command not in ci_source:
+            errors.append("S20 role reporting checks must remain in CI")
     for command in (
         "python scripts/run-s19-source-checks.py",
         "python scripts/lifecycle-development.py up --apply-migration",
@@ -352,6 +374,8 @@ def check_repository(root: Path) -> list[str]:
             errors.append(f"Legacy CI gate or relocated execution root is missing: {name}")
         if f"needs.{name}.result" not in ci:
             errors.append(f"Mandatory CI result is not checked: {name}")
+    if 'TASKSPACE_CI_BUILD_ONCE: "1"' not in ci:
+        errors.append("CI exact-image reuse guard is missing")
     if "needs.s1-authentication.result" not in ci or "  s1-authentication:" not in ci:
         errors.append("S1 authentication CI gate is missing")
     for required in (

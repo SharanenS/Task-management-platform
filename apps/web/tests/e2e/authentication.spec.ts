@@ -1071,6 +1071,7 @@ test("S3 administrator workspace, password change and revoked-role denial", asyn
     ["Company structure", "/admin/organization"],
     ["Working calendar", "/admin/calendar"],
     ["Projects", "/admin/projects"],
+    ["Reports", "/admin/reports"],
   ] as const) {
     const link = navigation.getByRole("link", { name, exact: true });
     await expect(link).toBeVisible();
@@ -1079,7 +1080,7 @@ test("S3 administrator workspace, password change and revoked-role denial", asyn
   expect(
     await page
       .getByRole("link", {
-        name: /Workflows|Reports|Design system/,
+        name: /Workflows|Design system/,
       })
       .count(),
   ).toBe(0);

@@ -7,6 +7,7 @@ from hmac import compare_digest
 from fastapi import FastAPI, HTTPException, Request
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
+from taskspace_security.report_access import delegated_identity
 from taskspace_security.settings import SecuritySettings
 from taskspace_security.tokens import TokenVerifier
 
@@ -17,6 +18,7 @@ from .lifecycle import EmploymentLifecycle
 from .management import AccountManagement, ManagementError
 from .organization import OrganizationManagement
 from .project_directory import ProjectDirectory
+from .reporting import EmploymentReporting
 from .work_reference import responsibility_snapshot
 
 
@@ -36,6 +38,33 @@ def create_app(settings=None, sessions=None, verifier=None, provider=None, respo
     organization = OrganizationManagement(
         sessions, provider or (lambda: IdentityAdministration(settings))
     )
+
+    @app.post("/internal/reports/actor")
+    def report_actor(request: Request, value: dict):
+        try:
+            identity = delegated_identity(request.headers, value, settings.issuer)
+            with sessions() as session:
+                return asdict(resolve_actor(session, identity))
+        except PermissionError:
+            raise HTTPException(401, "Authentication required") from None
+        except AccessDenied:
+            raise HTTPException(403, "Access denied") from None
+        except Exception:
+            raise HTTPException(503, "Report authority unavailable") from None
+
+    @app.post("/internal/reports/employment")
+    def employment_report(request: Request, value: dict):
+        try:
+            identity = delegated_identity(request.headers, value, settings.issuer)
+            return EmploymentReporting(sessions).snapshot(identity)
+        except PermissionError:
+            raise HTTPException(401, "Authentication required") from None
+        except AccessDenied:
+            raise HTTPException(403, "Access denied") from None
+        except ManagementError as error:
+            raise HTTPException(error.status, error.code) from None
+        except Exception:
+            raise HTTPException(503, "Report unavailable") from None
 
     @app.get("/health/live")
     def live():

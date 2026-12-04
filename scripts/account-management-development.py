@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 from urllib import parse, request
 
+from acceptance_builds import run as compose_process
 from email_delivery import is_gmail
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,7 +34,7 @@ def environment():
 
 
 def compose(*args, capture=False):
-    return subprocess.run(
+    return compose_process(
         [
             "docker",
             "compose",

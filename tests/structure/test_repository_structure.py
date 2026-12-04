@@ -514,6 +514,25 @@ class RepositoryStructureTests(unittest.TestCase):
         )
         self.assertTrue(any("S18 HR" in e for e in structure.check_repository(self.fixture)))
 
+    def test_reporting_checks_cannot_be_omitted(self) -> None:
+        ci = self.fixture / ".github/workflows/ci.yml"
+        ci.write_text(
+            ci.read_text(encoding="utf-8").replace(
+                "python scripts/run-s20-source-checks.py", "echo omitted"
+            ),
+            encoding="utf-8",
+        )
+        runner = self.fixture / "scripts/run-s1-acceptance.py"
+        runner.write_text(
+            runner.read_text(encoding="utf-8").replace(
+                'specs.append("tests/e2e/role-reporting.spec.ts")', "pass"
+            ),
+            encoding="utf-8",
+        )
+        errors = structure.check_repository(self.fixture)
+        self.assertTrue(any("S20 role reporting checks" in e for e in errors))
+        self.assertTrue(any("S20 role reporting browser" in e for e in errors))
+
 
 if __name__ == "__main__":
     unittest.main()

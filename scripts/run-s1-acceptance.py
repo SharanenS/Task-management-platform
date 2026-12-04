@@ -63,8 +63,12 @@ def main() -> int:
     parser.add_argument("--interactions-only", action="store_true")
     parser.add_argument("--hr-only", action="store_true")
     parser.add_argument("--lifecycle-only", action="store_true")
+    parser.add_argument("--reports-only", action="store_true")
+    parser.add_argument("--report-recovery-only", action="store_true")
     parser.add_argument("--auth-core-only", action="store_true")
     args = parser.parse_args()
+    if args.report_recovery_only and args.project != "desktop":
+        raise RuntimeError("Report recovery is desktop only")
     focuses = [
         args.account_entry_only,
         args.admin_only,
@@ -84,6 +88,8 @@ def main() -> int:
         args.interactions_only,
         args.hr_only,
         args.lifecycle_only,
+        args.reports_only,
+        args.report_recovery_only,
         args.auth_core_only,
     ]
     if sum(focuses) > 1 or (args.recovery and any(focuses)):
@@ -129,10 +135,17 @@ def main() -> int:
         or args.employee_only
         or args.execution_only
         or args.interactions_only
+        or args.reports_only
+        or args.report_recovery_only
     ) and not calendar_services <= actual_names:
         raise RuntimeError("Calendar services are required")
     if args.interactions_only and "notifications" not in actual_names:
         raise RuntimeError("S17 notifications service is required")
+    report_services = {"jobs", "report-db", "report-broker", "report-worker", "report-publisher"}
+    if actual_names & report_services:
+        expected_services |= report_services
+    if (args.reports_only or args.report_recovery_only) and not report_services <= actual_names:
+        raise RuntimeError("All five report resources are required")
     expected_count = len(expected_services)
     service_names = [x["Config"]["Labels"].get("com.docker.compose.service") for x in owned]
     if (
@@ -147,7 +160,9 @@ def main() -> int:
     from email_delivery import assert_capture_delivery
 
     if not (
-        args.lifecycle_only
+        args.reports_only
+        or args.report_recovery_only
+        or args.lifecycle_only
         or args.hr_only
         or args.auth_core_only
         or args.admin_only
@@ -168,6 +183,8 @@ def main() -> int:
     ):
         assert_capture_delivery()
     env = os.environ.copy()
+    if args.report_recovery_only:
+        env["S20_REPORT_RECOVERY"] = "1"
     if args.recovery:
         if args.project != "desktop":
             raise RuntimeError("Recovery runs are desktop-only")
@@ -176,7 +193,11 @@ def main() -> int:
         ["tests/e2e/recovery.spec.ts"]
         if args.recovery
         else (
-            ["tests/e2e/employment-lifecycle.spec.ts"]
+            ["tests/e2e/report-recovery.spec.ts"]
+            if args.report_recovery_only
+            else ["tests/e2e/role-reporting.spec.ts"]
+            if args.reports_only
+            else ["tests/e2e/employment-lifecycle.spec.ts"]
             if args.lifecycle_only
             else ["tests/e2e/hr-employment.spec.ts"]
             if args.hr_only
@@ -219,6 +240,7 @@ def main() -> int:
         specs.append("tests/e2e/employee-interactions.spec.ts")
         specs.append("tests/e2e/hr-employment.spec.ts")
         specs.append("tests/e2e/employment-lifecycle.spec.ts")
+        specs.append("tests/e2e/role-reporting.spec.ts")
     try:
         result = subprocess.run(
             [
@@ -248,8 +270,13 @@ def main() -> int:
             if (
                 current
                 and not current["State"]["Running"]
-                and service in {"identity", "auth-sessions"}
-                and args.recovery
+                and (
+                    (args.recovery and service in {"identity", "auth-sessions"})
+                    or (
+                        args.report_recovery_only
+                        and service in {"report-broker", "report-worker", "report-publisher"}
+                    )
+                )
             ):
                 subprocess.run(["docker", "start", item["Id"]], capture_output=True, check=True)
         deadline = time.monotonic() + 45
@@ -273,7 +300,7 @@ def main() -> int:
     if not args.recovery:
         created_receipts = set(receipt_dir.glob("*.json")) - prior_receipts
         if not created_receipts or (
-            code == 0 and len(created_receipts) != (1 if any(focuses) else 14)
+            code == 0 and len(created_receipts) != (1 if any(focuses) else 15)
         ):
             raise RuntimeError("Acceptance identity creation scope was incomplete")
         for path in created_receipts:
@@ -340,6 +367,17 @@ def main() -> int:
                 raise RuntimeError("Scoped owner-decision cleanup was not verified")
             if args.coordination_only and receipt.get("coordinationCleanupVerified") is not True:
                 raise RuntimeError("Scoped coordination cleanup was not verified")
+            if (args.reports_only or args.report_recovery_only) and not all(
+                receipt.get(key) is True
+                for key in (
+                    "reportCleanupVerified",
+                    "sessionCleanupVerified",
+                    "taskCleanupVerified",
+                    "peerIdentityRemoved",
+                    "peerAccountRemoved",
+                )
+            ):
+                raise RuntimeError("Report cleanup scope incomplete")
             if args.lifecycle_only and not all(
                 receipt.get(key) is True
                 for key in (
@@ -376,7 +414,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("ownerCleanupVerified") is True
                 for path in created_receipts
             )
-            != 13
+            != 14
         ):
             raise RuntimeError("Full lifecycle owner-decision cleanup scope was incomplete")
         if (
@@ -385,7 +423,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("taskCleanupVerified") is True
                 for path in created_receipts
             )
-            != 13
+            != 14
         ):
             raise RuntimeError("Full lifecycle task cleanup scope was incomplete")
         if (
@@ -395,7 +433,7 @@ def main() -> int:
                 and json.loads(path.read_text(encoding="utf-8")).get("peerAccountRemoved") is True
                 for path in created_receipts
             )
-            != 8
+            != 9
         ):
             raise RuntimeError("Full lifecycle third employee cleanup was incomplete")
         if (
@@ -404,7 +442,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("scheduleCleanupVerified") is True
                 for path in created_receipts
             )
-            != 13
+            != 14
         ):
             raise RuntimeError("Full lifecycle schedule cleanup scope was incomplete")
         if (
@@ -413,7 +451,7 @@ def main() -> int:
                 json.loads(path.read_text(encoding="utf-8")).get("reviewCleanupVerified") is True
                 for path in created_receipts
             )
-            != 13
+            != 14
         ):
             raise RuntimeError("Full lifecycle review cleanup scope was incomplete")
         if (
@@ -422,7 +460,7 @@ def main() -> int:
                 json.loads(p.read_text(encoding="utf-8")).get("extensionCleanupVerified") is True
                 for p in created_receipts
             )
-            != 13
+            != 14
         ):
             raise RuntimeError("Full lifecycle extension cleanup scope incomplete")
         if (
@@ -434,13 +472,26 @@ def main() -> int:
             != 1
         ):
             raise RuntimeError("Full employment lifecycle cleanup scope incomplete")
+        if (
+            not any(focuses)
+            and sum(
+                json.loads(path.read_text(encoding="utf-8")).get("reportCleanupVerified") is True
+                for path in created_receipts
+            )
+            != 1
+        ):
+            raise RuntimeError("Full report cleanup scope incomplete")
         print(
             "Scoped disposable identity cleanup and bootstrap/grant preservation verified.",
             flush=True,
         )
     report = json.loads((ROOT / "apps/web/test-results/s1-acceptance.json").read_text())
     expected = (
-        6
+        4
+        if args.report_recovery_only
+        else 7
+        if args.reports_only
+        else 6
         if args.lifecycle_only
         else 4
         if args.hr_only
@@ -480,7 +531,7 @@ def main() -> int:
             or args.organization_only
             or args.projects_only
         )
-        else (2 if args.recovery else 70)
+        else (2 if args.recovery else 77)
     )
     if (
         code
@@ -493,7 +544,11 @@ def main() -> int:
     destination = ROOT / "test-results/reports/s1"
     destination.mkdir(parents=True, exist_ok=True)
     scope = (
-        "employment-lifecycle"
+        "report-recovery"
+        if args.report_recovery_only
+        else "role-reporting"
+        if args.reports_only
+        else "employment-lifecycle"
         if args.lifecycle_only
         else "hr-employment"
         if args.hr_only
