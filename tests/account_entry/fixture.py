@@ -16,6 +16,8 @@ from people.models import (
     CompanyRoleGrant,
     Department,
     EmployeeProfile,
+    EmploymentCase,
+    EmploymentEvent,
     JobTitle,
     OrganizationAudit,
 )
@@ -108,6 +110,8 @@ def main():
         "project_other_cleanup",
         "project_other_role",
         "project_other_active",
+        "lifecycle_inspect",
+        "lifecycle_cleanup",
         "organization_inspect",
         "organization_cleanup",
         "organization_account",
@@ -227,6 +231,89 @@ def main():
                         EmployeeProfile, other_profile
                     ):
                         raise ValueError("Secondary cleanup incomplete")
+                    result["cleaned"] = True
+                print(json.dumps(result))
+                return
+            if action.startswith("lifecycle_"):
+                owned_accounts = {
+                    run_id,
+                    str(uuid5(UUID(run_id), "project-account")),
+                    str(uuid5(UUID(run_id), "task-peer-account")),
+                }
+                owned_profiles = {
+                    profile_id,
+                    str(uuid5(UUID(run_id), "project-profile")),
+                    str(uuid5(UUID(run_id), "task-peer-profile")),
+                }
+                directory = session.scalars(
+                    select(OrganizationAudit).where(OrganizationAudit.actor_id == run_id)
+                ).all()
+                owned_profiles.update(r.entity_id for r in directory if r.entity_kind == "EMPLOYEE")
+                cases = session.scalars(
+                    select(EmploymentCase).where(EmploymentCase.employee_id.in_(owned_profiles))
+                ).all()
+                case_ids = {r.id for r in cases}
+                events = session.scalars(
+                    select(EmploymentEvent).where(
+                        EmploymentEvent.case_id.in_(case_ids)
+                        | EmploymentEvent.actor_id.in_(owned_accounts)
+                    )
+                ).all()
+                if any(r.issuer != ISSUER or run_id not in r.reason for r in cases) or any(
+                    r.case_id not in case_ids
+                    or r.actor_id not in owned_accounts
+                    or run_id not in r.note
+                    for r in events
+                ):
+                    raise ValueError("Lifecycle fixture ownership mismatch")
+                audits = session.scalars(
+                    select(AccountAudit).where(
+                        AccountAudit.target_id.in_(owned_accounts)
+                        | AccountAudit.actor_id.in_(owned_accounts)
+                    )
+                ).all()
+                if any(
+                    r.actor_id not in owned_accounts
+                    or r.target_id not in owned_accounts
+                    or r.action != "DEACTIVATE"
+                    or r.operation_id is not None
+                    for r in audits
+                ):
+                    raise ValueError("Lifecycle account audit ownership mismatch")
+                result = {"cases": len(cases), "events": len(events), "accountAudits": len(audits)}
+                if action == "lifecycle_cleanup":
+                    session.execute(
+                        delete(EmploymentEvent).where(
+                            EmploymentEvent.id.in_([r.id for r in events])
+                        )
+                    )
+                    session.execute(delete(EmploymentCase).where(EmploymentCase.id.in_(case_ids)))
+                    session.execute(
+                        delete(AccountAudit).where(AccountAudit.id.in_([r.id for r in audits]))
+                    )
+                    peer = session.get(Account, str(uuid5(UUID(run_id), "task-peer-account")))
+                    if peer:
+                        if (
+                            peer.issuer != ISSUER
+                            or not peer.profile
+                            or peer.profile.id != str(uuid5(UUID(run_id), "task-peer-profile"))
+                            or peer.profile.display_name != "Task acceptance peer"
+                        ):
+                            raise ValueError("Lifecycle peer ownership mismatch")
+                        peer.profile.department_id = peer.profile.job_title_id = (
+                            peer.profile.manager_id
+                        ) = None
+                    session.flush()
+                    if session.scalar(
+                        select(EmploymentCase.id).where(
+                            EmploymentCase.employee_id.in_(owned_profiles)
+                        )
+                    ) or session.scalar(
+                        select(EmploymentEvent.id).where(
+                            EmploymentEvent.actor_id.in_(owned_accounts)
+                        )
+                    ):
+                        raise ValueError("Lifecycle cleanup incomplete")
                     result["cleaned"] = True
                 print(json.dumps(result))
                 return

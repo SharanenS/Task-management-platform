@@ -476,6 +476,11 @@ jobs:
         run: python scripts/employee-workspace-development.py up
       - name: Apply isolated HR workspace
         run: python scripts/hr-development.py up
+      - name: Apply isolated S19 employment lifecycle
+        run: python scripts/lifecycle-development.py up --apply-migration
+      - name: Verify PostgreSQL employment lifecycle and handover
+        if: matrix.suite == 'desktop'
+        run: python scripts/verify-lifecycle-postgres.py
       - name: Verify PostgreSQL extensions and scoped cleanup
         if: matrix.suite == 'desktop'
         run: python scripts/verify-extensions-postgres.py
@@ -572,6 +577,7 @@ jobs:
           python scripts/run-s16-source-checks.py
           python scripts/run-s17-source-checks.py
           python scripts/run-s18-source-checks.py
+          python scripts/run-s19-source-checks.py
       - name: Audit new service dependency locks
         run: |
           pip-audit --no-deps --disable-pip -r services/gateway/requirements.lock

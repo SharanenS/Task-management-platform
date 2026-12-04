@@ -1,0 +1,98 @@
+.employment-panel {
+  background: #fff;
+  border: 1px solid #d9e3ec;
+  border-radius: 16px;
+  padding: 24px;
+  margin: 20px 0;
+  color: #17243a;
+  min-width: 0;
+}
+.employment-intro {
+  color: #53647a;
+  max-width: 76ch;
+  line-height: 1.7;
+}
+.employment-form {
+  display: grid;
+  gap: 14px;
+  max-width: 680px;
+}
+.employment-form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.employment-form select,
+.employment-form textarea {
+  font: inherit;
+  border: 1px solid #b5c4d1;
+  border-radius: 8px;
+  padding: 10px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: #fff;
+  color: #17243a;
+}
+.employment-form fieldset {
+  display: grid;
+  gap: 12px;
+  border: 1px solid #b5c4d1;
+  border-radius: 8px;
+  min-width: 0;
+}
+.employment-form .employment-confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.employment-confirm input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.employment-form button {
+  background: #183449;
+  color: white;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+}
+.employment-form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.employment-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 18px;
+  background: #13283b;
+  color: #d5f3f8;
+  border-radius: 10px;
+}
+.employment-history {
+  padding-inline-start: 20px;
+}
+.employment-history li {
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+.employment-panel :focus-visible {
+  outline: 3px solid #1689a5;
+  outline-offset: 3px;
+}
+.employment-heading {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .employment-panel {
+    padding: 16px;
+  }
+  .employment-form {
+    max-width: 100%;
+  }
+}

@@ -136,6 +136,21 @@ export type DecideExtensionInput = {
   version: number;
 };
 
+export type EmploymentCommand = {
+  action: string;
+  caseId?: string | number | null | undefined;
+  confirm: boolean;
+  departmentId?: string | number | null | undefined;
+  employeeId?: string | number | null | undefined;
+  employeeVersion?: number | null | undefined;
+  jobTitleId?: string | number | null | undefined;
+  kind?: string | null | undefined;
+  managerId?: string | number | null | undefined;
+  reason: string;
+  requestId: string | number;
+  version?: number | null | undefined;
+};
+
 export type ExecuteTaskInput = {
   action: string;
   blocker?: string | null | undefined;
@@ -185,6 +200,15 @@ export type OrganizationChangeInput = {
   name?: string | null | undefined;
   requestId: string | number;
   version?: number | null | undefined;
+};
+
+export type OwnershipTransfer = {
+  accountId: string | number;
+  confirm: boolean;
+  projectId: string | number;
+  reason: string;
+  requestId: string | number;
+  version: number;
 };
 
 export type PreviewOwnerDeadlineInput = {
@@ -594,6 +618,105 @@ export type ReviewCompletionMutationVariables = Exact<{
 
 export type ReviewCompletionMutation = {
   reviewCompletion: { taskId: string; version: number; projectVersion: number };
+};
+
+export type EmploymentLifecycleQueryVariables = Exact<{
+  page: number;
+}>;
+
+export type EmploymentLifecycleQuery = {
+  employmentLifecycle: {
+    hasMore: boolean;
+    cases: Array<{
+      id: string;
+      employeeId: string;
+      employeeName: string;
+      employeeVersion: number;
+      kind: string;
+      state: string;
+      accessState: string;
+      version: number;
+      reason: string;
+      departmentId: string | null;
+      jobTitleId: string | null;
+      managerId: string | null;
+      hasMoreHistory: boolean;
+      history: Array<{
+        id: string;
+        action: string;
+        actorName: string;
+        note: string;
+        createdAt: string;
+      }>;
+    }>;
+  };
+};
+
+export type EmploymentResponsibilitiesQueryVariables = Exact<{
+  employeeId: string | number;
+}>;
+
+export type EmploymentResponsibilitiesQuery = {
+  employmentResponsibilities: {
+    ownedProjects: number;
+    activeTasks: number;
+    activeAppointments: number;
+    reportingEmployees: number;
+  };
+};
+
+export type ChangeEmploymentLifecycleMutationVariables = Exact<{
+  input: EmploymentCommand;
+}>;
+
+export type ChangeEmploymentLifecycleMutation = {
+  changeEmploymentLifecycle: {
+    entityId: string;
+    state: string;
+    accessState: string;
+    version: number;
+  };
+};
+
+export type OwnershipCandidatesQueryVariables = Exact<{
+  page: number;
+}>;
+
+export type OwnershipCandidatesQuery = {
+  ownershipCandidates: {
+    hasMore: boolean;
+    candidates: Array<{
+      accountId: string;
+      displayName: string;
+      role: string;
+      active: boolean;
+    }>;
+  };
+};
+
+export type OwnershipHistoryQueryVariables = Exact<{
+  projectId: string | number;
+}>;
+
+export type OwnershipHistoryQuery = {
+  ownershipHistory: {
+    hasMore: boolean;
+    changes: Array<{
+      id: string;
+      previousOwnerName: string;
+      ownerName: string;
+      reason: string;
+      projectVersion: number;
+    }>;
+  };
+};
+
+export type TransferProjectOwnershipMutationVariables = Exact<{
+  input: OwnershipTransfer;
+}>;
+
+export type TransferProjectOwnershipMutation = {
+  transferProjectOwnership: { entityId: string; state: string };
 };
 
 export type HrEmployeeFieldsFragment = {
@@ -3337,6 +3460,457 @@ export const ReviewCompletionDocument = {
 } as unknown as DocumentNode<
   ReviewCompletionMutation,
   ReviewCompletionMutationVariables
+>;
+export const EmploymentLifecycleDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "EmploymentLifecycle" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "page" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "employmentLifecycle" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "page" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "page" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "cases" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "employeeId" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "employeeName" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "employeeVersion" },
+                      },
+                      { kind: "Field", name: { kind: "Name", value: "kind" } },
+                      { kind: "Field", name: { kind: "Name", value: "state" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "accessState" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "version" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "reason" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "departmentId" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "jobTitleId" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "managerId" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "history" },
+                        selectionSet: {
+                          kind: "SelectionSet",
+                          selections: [
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "id" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "action" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "actorName" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "note" },
+                            },
+                            {
+                              kind: "Field",
+                              name: { kind: "Name", value: "createdAt" },
+                            },
+                          ],
+                        },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "hasMoreHistory" },
+                      },
+                    ],
+                  },
+                },
+                { kind: "Field", name: { kind: "Name", value: "hasMore" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  EmploymentLifecycleQuery,
+  EmploymentLifecycleQueryVariables
+>;
+export const EmploymentResponsibilitiesDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "EmploymentResponsibilities" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "employeeId" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "employmentResponsibilities" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "employeeId" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "employeeId" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "ownedProjects" },
+                },
+                { kind: "Field", name: { kind: "Name", value: "activeTasks" } },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "activeAppointments" },
+                },
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "reportingEmployees" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  EmploymentResponsibilitiesQuery,
+  EmploymentResponsibilitiesQueryVariables
+>;
+export const ChangeEmploymentLifecycleDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "mutation",
+      name: { kind: "Name", value: "ChangeEmploymentLifecycle" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "input" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "EmploymentCommand" },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "changeEmploymentLifecycle" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "input" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "input" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "entityId" } },
+                { kind: "Field", name: { kind: "Name", value: "state" } },
+                { kind: "Field", name: { kind: "Name", value: "accessState" } },
+                { kind: "Field", name: { kind: "Name", value: "version" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  ChangeEmploymentLifecycleMutation,
+  ChangeEmploymentLifecycleMutationVariables
+>;
+export const OwnershipCandidatesDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "OwnershipCandidates" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: { kind: "Variable", name: { kind: "Name", value: "page" } },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "Int" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "ownershipCandidates" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "page" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "page" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "candidates" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "accountId" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "displayName" },
+                      },
+                      { kind: "Field", name: { kind: "Name", value: "role" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "active" },
+                      },
+                    ],
+                  },
+                },
+                { kind: "Field", name: { kind: "Name", value: "hasMore" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  OwnershipCandidatesQuery,
+  OwnershipCandidatesQueryVariables
+>;
+export const OwnershipHistoryDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "query",
+      name: { kind: "Name", value: "OwnershipHistory" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "projectId" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: { kind: "NamedType", name: { kind: "Name", value: "ID" } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "ownershipHistory" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "projectId" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "projectId" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                {
+                  kind: "Field",
+                  name: { kind: "Name", value: "changes" },
+                  selectionSet: {
+                    kind: "SelectionSet",
+                    selections: [
+                      { kind: "Field", name: { kind: "Name", value: "id" } },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "previousOwnerName" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "ownerName" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "reason" },
+                      },
+                      {
+                        kind: "Field",
+                        name: { kind: "Name", value: "projectVersion" },
+                      },
+                    ],
+                  },
+                },
+                { kind: "Field", name: { kind: "Name", value: "hasMore" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  OwnershipHistoryQuery,
+  OwnershipHistoryQueryVariables
+>;
+export const TransferProjectOwnershipDocument = {
+  kind: "Document",
+  definitions: [
+    {
+      kind: "OperationDefinition",
+      operation: "mutation",
+      name: { kind: "Name", value: "TransferProjectOwnership" },
+      variableDefinitions: [
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
+            name: { kind: "Name", value: "input" },
+          },
+          type: {
+            kind: "NonNullType",
+            type: {
+              kind: "NamedType",
+              name: { kind: "Name", value: "OwnershipTransfer" },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: "SelectionSet",
+        selections: [
+          {
+            kind: "Field",
+            name: { kind: "Name", value: "transferProjectOwnership" },
+            arguments: [
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "input" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "input" },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: "SelectionSet",
+              selections: [
+                { kind: "Field", name: { kind: "Name", value: "entityId" } },
+                { kind: "Field", name: { kind: "Name", value: "state" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  TransferProjectOwnershipMutation,
+  TransferProjectOwnershipMutationVariables
 >;
 export const HrEmploymentWorkspaceDocument = {
   kind: "Document",

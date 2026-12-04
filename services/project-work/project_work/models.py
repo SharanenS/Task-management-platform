@@ -687,3 +687,24 @@ class CoordinationResponse(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
+
+
+class ProjectOwnershipChange(Base):
+    __tablename__ = "project_ownership_changes"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    issuer: Mapped[str] = mapped_column(String(512))
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="RESTRICT"), index=True
+    )
+    request_id: Mapped[str] = mapped_column(String(36), unique=True)
+    request_hash: Mapped[str] = mapped_column(String(64))
+    actor_id: Mapped[str] = mapped_column(String(36))
+    previous_owner_id: Mapped[str] = mapped_column(String(36))
+    previous_owner_name: Mapped[str] = mapped_column(String(150))
+    owner_id: Mapped[str] = mapped_column(String(36))
+    owner_name: Mapped[str] = mapped_column(String(150))
+    reason: Mapped[str] = mapped_column(String(1000))
+    project_version: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )

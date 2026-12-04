@@ -9,6 +9,7 @@ export function HrNavigation() {
         ["/hr", "Overview"],
         ["/hr/employees", "Employee directory"],
         ["/hr/organization", "Company structure"],
+        ["/hr/lifecycle", "Employment lifecycle"],
         ["/hr/profile", "My employment profile"],
       ].map(([href, label]) => (
         <Link

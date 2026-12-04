@@ -284,4 +284,23 @@ grants and access changes remain with ADMIN. HR alone grants no project access.
 See [the S18 contract](docs/s18-hr-contract.md) and [verification](docs/s18-verification.md).
 Desktop, tablet and mobile HR journeys and retained non-email desktop checks passed.
 Scoped cleanup and preservation are verified. Owner review and remote CI remain
-required before formal closure; S19 has not started.
+required before formal closure. The owner has since merged S18.
+
+## S19 employment lifecycle and project handover
+
+HR and ADMIN coordinate onboarding, employment transfers and offboarding at
+`/hr/lifecycle` and `/admin/lifecycle`. ADMIN resolves account requests only after
+the existing account operation is verified. Offboarding remains blocked while
+work responsibilities or direct reports remain. Employment history is retained;
+these workflows never grant company roles or send email.
+
+The current project owner or ADMIN can transfer a project to an active MANAGER or
+ADMIN through its handover page. Previous-owner authority is revoked immediately,
+while original commitments, creator and work history remain intact. HR sees only
+responsibility counts, not private project or task details.
+
+See [the S19 contract](docs/s19-lifecycle-contract.md) and
+[verification record](docs/s19-verification.md) for the exact scope, commands,
+actual acceptance results and remaining review gates. The approved additive
+migrations use existing people and project-work databases; no new service is
+introduced. S20 has not started.

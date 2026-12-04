@@ -28,7 +28,9 @@ def boundary(monkeypatch):
 
     def people(request):
         role["calls"] += 1
-        assert request.url.path in {"/internal/actor", "/internal/admin/workspace"}
+        assert request.url.path in {"/internal/actor", "/internal/admin/workspace"} | set(
+            role.get("extra_responses", {})
+        )
         assert request.url.host == "people"
         assert (
             request.headers["authorization"] == "Bearer valid"
@@ -36,6 +38,8 @@ def boundary(monkeypatch):
         )
         if not role["available"]:
             return httpx.Response(503)
+        if request.url.path in role.get("extra_responses", {}):
+            return httpx.Response(200, json=role["extra_responses"][request.url.path])
         if request.url.path == "/internal/admin/workspace" and role["value"] != "ADMIN":
             return httpx.Response(403)
         return httpx.Response(

@@ -4,7 +4,13 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
-from project_work.models import ProjectMember, TaskAssignment, TaskExecution, TaskSchedule, WorkTask
+from project_work.models import (
+    ProjectMember,
+    TaskAssignment,
+    TaskExecution,
+    TaskSchedule,
+    WorkTask,
+)
 from project_work.personal_work import PersonalWorkService
 from project_work.projects import ProjectError
 from sqlalchemy import select

@@ -301,6 +301,65 @@ type EmployeeProjectList {
   hasMore: Boolean!
 }
 
+type EmploymentCase {
+  id: ID!
+  employeeId: ID!
+  employeeName: String!
+  employeeVersion: Int!
+  kind: String!
+  state: String!
+  accessState: String!
+  version: Int!
+  reason: String!
+  departmentId: ID
+  jobTitleId: ID
+  managerId: ID
+  history: [EmploymentHistory!]!
+  hasMoreHistory: Boolean!
+}
+
+type EmploymentChangeResult {
+  entityId: ID!
+  state: String!
+  accessState: String!
+  version: Int!
+}
+
+input EmploymentCommand {
+  requestId: ID!
+  action: String!
+  reason: String!
+  confirm: Boolean!
+  caseId: ID = null
+  employeeId: ID = null
+  employeeVersion: Int = null
+  version: Int = null
+  kind: String = null
+  departmentId: ID = null
+  jobTitleId: ID = null
+  managerId: ID = null
+}
+
+type EmploymentHistory {
+  id: ID!
+  action: String!
+  actorName: String!
+  note: String!
+  createdAt: String!
+}
+
+type EmploymentResponsibilities {
+  ownedProjects: Int!
+  activeTasks: Int!
+  activeAppointments: Int!
+  reportingEmployees: Int!
+}
+
+type EmploymentWorkspace {
+  cases: [EmploymentCase!]!
+  hasMore: Boolean!
+}
+
 input ExecuteTaskInput {
   projectId: ID!
   taskId: ID!
@@ -428,6 +487,8 @@ type ManagedEmployee {
 }
 
 type Mutation {
+  changeEmploymentLifecycle(input: EmploymentCommand!): EmploymentChangeResult!
+  transferProjectOwnership(input: OwnershipTransfer!): OrganizationChangeResult!
   changeHrEmployment(input: HrEmploymentInput!): OrganizationChangeResult!
   changeOrganization(input: OrganizationChangeInput!): OrganizationChangeResult!
   previewCompanyCalendar(input: CalendarConfigurationInput!): CompanyCalendarPreview!
@@ -554,6 +615,40 @@ type OwnerOversight {
   escalations: [OwnerEscalation!]!
   history: [OwnerDecision!]!
   hasMore: Boolean!
+}
+
+type OwnershipCandidate {
+  accountId: ID!
+  displayName: String!
+  active: Boolean!
+  role: String!
+}
+
+type OwnershipCandidates {
+  candidates: [OwnershipCandidate!]!
+  hasMore: Boolean!
+}
+
+type OwnershipChange {
+  id: ID!
+  previousOwnerName: String!
+  ownerName: String!
+  reason: String!
+  projectVersion: Int!
+}
+
+type OwnershipHistory {
+  changes: [OwnershipChange!]!
+  hasMore: Boolean!
+}
+
+input OwnershipTransfer {
+  requestId: ID!
+  projectId: ID!
+  accountId: ID!
+  version: Int!
+  reason: String!
+  confirm: Boolean!
 }
 
 type PersonalSubmission {
@@ -751,6 +846,10 @@ input PublishCalendarInput {
 }
 
 type Query {
+  employmentLifecycle(page: Int! = 0): EmploymentWorkspace!
+  employmentResponsibilities(employeeId: ID!): EmploymentResponsibilities!
+  ownershipCandidates(page: Int! = 0): OwnershipCandidates!
+  ownershipHistory(projectId: ID!): OwnershipHistory!
   hrWorkspace(page: Int! = 0, search: String! = "", choicePage: Int! = 0, choiceSearch: String! = "", unitPage: Int! = 0): HrWorkspace!
   hrEmployee(id: ID!): HrEmployee!
   organizationWorkspace(page: Int! = 0, search: String! = ""): OrganizationWorkspace!

@@ -14,6 +14,7 @@ from taskspace_security.tokens import TokenVerifier
 from .calendar import CalendarError
 from .coordination import CoordinationService
 from .extensions import ExtensionService
+from .handover import HandoverService
 from .memberships import MembershipService
 from .notification_events import NotificationEvents
 from .owner_decisions import OwnerDecisionService
@@ -70,6 +71,7 @@ def create_app(
     service = CalendarService(sessions)
     projects = ProjectService(sessions)
     memberships = MembershipService(sessions)
+    handover = HandoverService(sessions)
     owner_decisions = OwnerDecisionService(sessions)
     # Confirmed policy: only the current project owner or ADMIN records absence.
     fallbacks = ReviewFallbackService(
@@ -84,7 +86,7 @@ def create_app(
     personal_work = PersonalWorkService(sessions)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
-    def authority(request, project_access=False):
+    def authority(request, project_access=False, employment_access=False):
         key = request.headers.get("x-service-key", "")
         authorization = request.headers.get("authorization", "")
         if (
@@ -119,7 +121,11 @@ def create_app(
                 actor = response.json()
                 if project_access:
                     role = actor.get("company_roles")
-                    if role not in [["ADMIN"], ["MANAGER"], ["EMPLOYEE"]]:
+                    if role not in (
+                        [["ADMIN"], ["HR"]]
+                        if employment_access
+                        else [["ADMIN"], ["MANAGER"], ["EMPLOYEE"]]
+                    ):
                         raise HTTPException(403, "Access denied")
                     expected = (
                         ["account:self:read", "admin:workspace:read"]
@@ -146,6 +152,71 @@ def create_app(
                 raise HTTPException(503, "Authority unavailable") from None
 
         return current
+
+    def employment_people(request, endpoint, params=None):
+        with httpx.Client(timeout=5, transport=people_transport, follow_redirects=False) as client:
+            response = client.get(
+                people_url.rstrip("/") + endpoint,
+                params=params,
+                headers={
+                    "Authorization": request.headers.get("authorization", ""),
+                    "X-Service-Key": settings.service_key,
+                },
+            )
+            if response.status_code in {401, 403}:
+                raise HTTPException(403, "Access denied")
+            response.raise_for_status()
+            return response.json()
+
+    @app.get("/internal/employment-responsibilities/{employee_id}")
+    def employment_responsibilities(employee_id: str, request: Request):
+        try:
+            current = authority(request, True, True)
+            current()
+            reference = employment_people(
+                request, "/internal/employment-reference/" + identifier(employee_id)
+            )
+            return {
+                **handover.responsibilities(current, reference["account_id"]),
+                "reporting_employees": reference["reporting_employees"],
+            }
+        except ProjectError as error:
+            raise HTTPException(error.status, error.code) from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Responsibility service unavailable") from None
+
+    @app.get("/internal/project-handover/{project_id}")
+    def handover_history(project_id: str, request: Request):
+        try:
+            return handover.history(authority(request, True), project_id)
+        except ProjectError as error:
+            raise HTTPException(error.status, error.code) from None
+
+    @app.get("/internal/project-handover-candidates")
+    def handover_candidates(request: Request, page: int = 0):
+        current = authority(request, True)()
+        if current.role not in {"ADMIN", "MANAGER"}:
+            raise HTTPException(403, "Access denied")
+        return employment_people(request, "/internal/project-owner-candidates", {"page": page})
+
+    @app.post("/internal/project-handover")
+    def project_handover(request: Request, value: dict):
+        try:
+            return handover.transfer(
+                authority(request, True),
+                lambda account_id: employment_people(
+                    request, "/internal/project-owner-candidates", {"account_id": account_id}
+                ),
+                value,
+            )
+        except ProjectError as error:
+            raise HTTPException(error.status, error.code) from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Handover service unavailable") from None
 
     @app.get("/internal/admin/calendar")
     def workspace(request: Request):

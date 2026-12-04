@@ -29,7 +29,10 @@ def main():
     if args.action == "preflight":
         return 0
     result = calendar.compose("exec", "-T", "project-work", "alembic", "current", capture=True)
-    if result.returncode or "0010_coordination_responses (head)" not in result.stdout:
+    if result.returncode or result.stdout.strip() not in {
+        "0010_coordination_responses (head)",
+        "0011_project_handover (head)",
+    }:
         raise RuntimeError("S17 schema prerequisite unavailable")
     for service in services:
         if calendar.compose("build", service).returncode:

@@ -13,12 +13,14 @@ from taskspace_security.tokens import TokenVerifier
 from .access import AccessDenied, resolve_actor
 from .hr import HrEmployment
 from .identity_admin import IdentityAdministration
+from .lifecycle import EmploymentLifecycle
 from .management import AccountManagement, ManagementError
 from .organization import OrganizationManagement
 from .project_directory import ProjectDirectory
+from .work_reference import responsibility_snapshot
 
 
-def create_app(settings=None, sessions=None, verifier=None, provider=None):
+def create_app(settings=None, sessions=None, verifier=None, provider=None, responsibilities=None):
     settings = settings or SecuritySettings.from_environment()
     if sessions is None:
         engine = create_engine(
@@ -148,6 +150,57 @@ def create_app(settings=None, sessions=None, verifier=None, provider=None):
             raise
         except Exception:
             raise HTTPException(503, "Service unavailable") from None
+
+    @app.get("/internal/project-owner-candidates")
+    def owner_candidates(request: Request, account_id: str | None = None, page: int = 0):
+        try:
+            return ProjectDirectory(sessions).owners(current_identity(request), account_id, page)
+        except AccessDenied:
+            raise HTTPException(403, "Access denied") from None
+        except (ValueError, TypeError):
+            raise HTTPException(400, "Invalid candidate request") from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Authority unavailable") from None
+
+    def lifecycle(request):
+        def outstanding(employee_id):
+            if responsibilities is not None:
+                return responsibilities(employee_id)
+            return responsibility_snapshot(request.headers["authorization"], employee_id)
+
+        return EmploymentLifecycle(sessions, outstanding)
+
+    def lifecycle_call(request, command, value):
+        try:
+            identity = current_identity(request)
+            service = lifecycle(request)
+            if command == "workspace":
+                return service.workspace(identity, value)
+            if command == "reference":
+                return service.reference(identity, value)
+            return service.change(identity, value)
+        except AccessDenied:
+            raise HTTPException(403, "Access denied") from None
+        except ManagementError as error:
+            raise HTTPException(error.status, error.code) from None
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Employment services unavailable") from None
+
+    @app.get("/internal/employment-lifecycle")
+    def employment_workspace(request: Request, page: int = 0):
+        return lifecycle_call(request, "workspace", page)
+
+    @app.post("/internal/employment-lifecycle")
+    def employment_change(request: Request, value: dict):
+        return lifecycle_call(request, "change", value)
+
+    @app.get("/internal/employment-reference/{employee_id}")
+    def employment_reference(employee_id: str, request: Request):
+        return lifecycle_call(request, "reference", employee_id)
 
     @app.get("/internal/hr/employment")
     def hr_workspace(

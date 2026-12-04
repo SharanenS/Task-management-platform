@@ -9,7 +9,11 @@ from uuid import uuid4
 
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from project_work.delivery_inputs import advance_schedule, open_escalation, record_assessment
+from project_work.delivery_inputs import (
+    advance_schedule,
+    open_escalation,
+    record_assessment,
+)
 from project_work.memberships import MembershipService
 from project_work.models import (
     Base,

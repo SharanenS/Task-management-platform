@@ -1,0 +1,72 @@
+query EmploymentLifecycle($page: Int!) {
+  employmentLifecycle(page: $page) {
+    cases {
+      id
+      employeeId
+      employeeName
+      employeeVersion
+      kind
+      state
+      accessState
+      version
+      reason
+      departmentId
+      jobTitleId
+      managerId
+      history {
+        id
+        action
+        actorName
+        note
+        createdAt
+      }
+      hasMoreHistory
+    }
+    hasMore
+  }
+}
+query EmploymentResponsibilities($employeeId: ID!) {
+  employmentResponsibilities(employeeId: $employeeId) {
+    ownedProjects
+    activeTasks
+    activeAppointments
+    reportingEmployees
+  }
+}
+mutation ChangeEmploymentLifecycle($input: EmploymentCommand!) {
+  changeEmploymentLifecycle(input: $input) {
+    entityId
+    state
+    accessState
+    version
+  }
+}
+query OwnershipCandidates($page: Int!) {
+  ownershipCandidates(page: $page) {
+    candidates {
+      accountId
+      displayName
+      role
+      active
+    }
+    hasMore
+  }
+}
+query OwnershipHistory($projectId: ID!) {
+  ownershipHistory(projectId: $projectId) {
+    changes {
+      id
+      previousOwnerName
+      ownerName
+      reason
+      projectVersion
+    }
+    hasMore
+  }
+}
+mutation TransferProjectOwnership($input: OwnershipTransfer!) {
+  transferProjectOwnership(input: $input) {
+    entityId
+    state
+  }
+}
