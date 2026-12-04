@@ -67,7 +67,8 @@ export class ProjectAcceptance {
     | "s16"
     | "s17"
     | "s18"
-    | "s19" = "s7";
+    | "s19"
+    | "s20" = "s7";
   receiptPath = resolve(`../../.local/auth/runs/${this.runId}.json`);
   write(status: string, extra: Record<string, unknown> = {}) {
     mkdirSync(resolve("../../.local/auth/runs"), { recursive: true });
@@ -280,6 +281,31 @@ export class ProjectAcceptance {
             runId: this.runId,
             action,
             peerSubject: this.peer.id || null,
+          }),
+          encoding: "utf8",
+        },
+      ),
+    );
+  }
+  reports(action: "inspect" | "cleanup") {
+    return JSON.parse(
+      execFileSync(
+        "docker",
+        [
+          "exec",
+          "-i",
+          this.container("jobs"),
+          "python",
+          "-c",
+          readFileSync(resolve("../../tests/reporting/fixture.py"), "utf8"),
+        ],
+        {
+          input: JSON.stringify({
+            runId: this.runId,
+            action,
+            subjects: [this.primary.id, this.secondary.id, this.peer.id].filter(
+              Boolean,
+            ),
           }),
           encoding: "utf8",
         },
@@ -567,6 +593,8 @@ export class ProjectAcceptance {
     );
   }
   requiresLifecycleCleanup = false;
+  requiresReportCleanup = false;
+  reportCleanupVerified = false;
   lifecycleCleanupVerified = false;
   requiresOrganizationCleanup = false;
   organizationCleanupVerified = false;
@@ -593,6 +621,12 @@ export class ProjectAcceptance {
         await this.owned();
         if (this.secondary.id) await this.owned(this.secondary);
         if (this.peer.id) await this.owned(this.peer);
+        if (this.requiresReportCleanup) {
+          expect(this.reports("cleanup").cleaned).toBe(true);
+          const reports = this.reports("inspect");
+          expect(reports.jobs === 0 && reports.outbox === 0).toBe(true);
+          this.reportCleanupVerified = true;
+        }
         if (this.requiresLifecycleCleanup) {
           expect(this.people("lifecycle_cleanup").cleaned).toBe(true);
           const lifecycle = this.people("lifecycle_inspect");
@@ -737,6 +771,9 @@ export class ProjectAcceptance {
       Object.values(proof).every(Boolean) &&
       (!this.requiresSessionCleanup || this.sessionCleanupVerified);
     this.write(clean ? "cleaned" : "blocked", {
+      reportCleanupVerified: this.requiresReportCleanup
+        ? this.reportCleanupVerified
+        : undefined,
       lifecycleCleanupVerified: this.requiresLifecycleCleanup
         ? this.lifecycleCleanupVerified
         : undefined,

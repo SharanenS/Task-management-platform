@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 const items = [
+  { href: "/admin/reports", label: "Reports", symbol: "10" },
   { href: "/admin/lifecycle", label: "Employment lifecycle", symbol: "09" },
   { href: "/admin/projects", label: "Projects", symbol: "08" },
   { href: "/admin/calendar", label: "Working calendar", symbol: "07" },

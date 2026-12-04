@@ -42,6 +42,11 @@ def environment():
         **accounts.environment(),
         **json.loads(PRIVATE.read_text(encoding="utf-8")),
         **json.loads(notification_private.read_text(encoding="utf-8")),
+        **(
+            json.loads((ROOT / ".local/reporting/development.json").read_text(encoding="utf-8"))
+            if (ROOT / ".local/reporting/development.json").exists()
+            else {}
+        ),
     }
 
 
@@ -65,6 +70,11 @@ def compose(*args, capture=False):
                         "compose.calendar.yaml",
                         "compose.notifications.yaml",
                     )
+                    + (
+                        ("compose.reporting.yaml",)
+                        if (ROOT / ".local/reporting/enabled").exists()
+                        else ()
+                    )
                 ),
                 [],
             ),
@@ -80,7 +90,17 @@ def compose(*args, capture=False):
 
 def preflight():
     accounts.account.SERVICES.update(
-        {"mailbox", "project-work", "project-work-db", "notifications"}
+        {
+            "mailbox",
+            "project-work",
+            "project-work-db",
+            "notifications",
+            "jobs",
+            "report-db",
+            "report-broker",
+            "report-worker",
+            "report-publisher",
+        }
     )
     accounts.preflight()
     if compose("config", "--quiet", capture=True).returncode:
@@ -109,6 +129,11 @@ def main():
             "auth-sessions",
             "mailbox",
             "notifications",
+            *(
+                ("jobs", "report-worker", "report-publisher", "report-broker", "report-db")
+                if (ROOT / ".local/reporting/enabled").exists()
+                else ()
+            ),
         ).returncode
     preflight()
     if args.action == "preflight":

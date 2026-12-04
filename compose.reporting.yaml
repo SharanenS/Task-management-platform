@@ -1,0 +1,96 @@
+x-report-environment: &report-environment
+  AUTH_ISSUER: http://127.0.0.1:8180/realms/taskspace-portals
+  AUTH_JWKS_URL: http://identity:8080/realms/taskspace-portals/protocol/openid-connect/certs
+  AUTH_ALLOW_LOCAL_HTTP: "true"
+  PEOPLE_URL: http://people:8000
+  PROJECT_WORK_URL: http://project-work:8000
+  PEOPLE_SERVICE_KEY: ${PEOPLE_SERVICE_KEY:?Use the reporting wrapper}
+  REPORT_SOURCE_KEY: ${REPORT_SOURCE_KEY:?Use the reporting wrapper}
+  JOBS_SERVICE_KEY: ${JOBS_SERVICE_KEY:?Use the reporting wrapper}
+  JOBS_DATABASE_URL: postgresql+psycopg://dailygo_reports:${JOBS_DATABASE_PASSWORD:?Use the reporting wrapper}@report-db:5432/dailygo_reports
+  JOBS_BROKER_URL: amqp://dailygo_reports:${JOBS_BROKER_PASSWORD:?Use the reporting wrapper}@report-broker:5672/dailygo_reports
+services:
+  people:
+    environment:
+      REPORT_SOURCE_KEY: ${REPORT_SOURCE_KEY:?Use the reporting wrapper}
+  project-work:
+    environment:
+      REPORT_SOURCE_KEY: ${REPORT_SOURCE_KEY:?Use the reporting wrapper}
+  gateway:
+    environment:
+      JOBS_URL: http://jobs:8000
+      JOBS_SERVICE_KEY: ${JOBS_SERVICE_KEY:?Use the reporting wrapper}
+    depends_on:
+      jobs:
+        condition: service_healthy
+  jobs:
+    image: dailygo-report-jobs:s20
+    build:
+      context: ./services/jobs
+      additional_contexts:
+        security: ./packages/security
+    environment: *report-environment
+    depends_on:
+      report-db:
+        condition: service_healthy
+      report-broker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  report-worker:
+    image: dailygo-report-jobs:s20
+    environment: *report-environment
+    command: ["celery", "-A", "jobs.worker.app", "worker", "--loglevel=WARNING", "--concurrency=1", "--without-gossip", "--without-mingle", "--hostname=report-worker@%h"]
+    depends_on:
+      jobs:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import pathlib,time; assert time.time()-pathlib.Path('/tmp/dailygo-report-worker-heartbeat').stat().st_mtime<30"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  report-publisher:
+    image: dailygo-report-jobs:s20
+    environment: *report-environment
+    command: ["python", "-m", "jobs.publisher"]
+    depends_on:
+      jobs:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import pathlib,time; assert time.time()-pathlib.Path('/tmp/dailygo-report-publisher-heartbeat').stat().st_mtime<30"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  report-db:
+    image: postgres:18-alpine@sha256:77f585114c32fbca283dc835b0596f4e52b51b4c6662d7810b2f4084f60a1873
+    environment:
+      POSTGRES_DB: dailygo_reports
+      POSTGRES_USER: dailygo_reports
+      POSTGRES_PASSWORD: ${JOBS_DATABASE_PASSWORD:?Use the reporting wrapper}
+    volumes:
+      - portal_reports_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dailygo_reports -d dailygo_reports"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  report-broker:
+    image: rabbitmq@sha256:606d8c0d6b3c18d1da9afc53bc7cdb2a8d5486df91b5a9830e9e07626c9ae281
+    environment:
+      RABBITMQ_DEFAULT_USER: dailygo_reports
+      RABBITMQ_DEFAULT_PASS: ${JOBS_BROKER_PASSWORD:?Use the reporting wrapper}
+      RABBITMQ_DEFAULT_VHOST: dailygo_reports
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 2:2"
+    volumes:
+      - portal_reports_broker_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+volumes:
+  portal_reports_data:
+  portal_reports_broker_data:

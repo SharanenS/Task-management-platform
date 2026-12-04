@@ -183,6 +183,7 @@ export async function ProjectDetails({ id }: { id: string }) {
       <h1>{project.name}</h1>
       <Link href={`${root}/${id}/tasks`}>Work breakdown</Link>
       <Link href={`${root}/${id}/schedule`}>Task schedule</Link>
+      <Link href={`${root}/${id}/reports`}>Project report and timeline</Link>
       <Link href={`${root}/${id}/reviews`}>Completion reviews and my work</Link>
       <Link href={`${root}/${project.id}/extensions`}>
         Extension requests and decisions

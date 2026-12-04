@@ -478,6 +478,11 @@ jobs:
         run: python scripts/hr-development.py up
       - name: Apply isolated S19 employment lifecycle
         run: python scripts/lifecycle-development.py up --apply-migration
+      - name: Apply isolated S20 reporting runtime
+        run: python scripts/reporting-development.py up --apply-migration
+      - name: Verify PostgreSQL durable report execution and scoped cleanup
+        if: matrix.suite == 'desktop'
+        run: python scripts/verify-reports-postgres.py
       - name: Verify PostgreSQL employment lifecycle and handover
         if: matrix.suite == 'desktop'
         run: python scripts/verify-lifecycle-postgres.py
@@ -523,6 +528,9 @@ jobs:
       - name: Verify isolated authentication recovery
         if: matrix.suite == 'recovery'
         run: python scripts/run-s1-acceptance.py --project desktop --recovery
+      - name: Verify isolated report recovery and redelivery
+        if: matrix.suite == 'recovery'
+        run: python scripts/run-s1-acceptance.py --project desktop --report-recovery-only
       - name: Stop only the isolated authentication services
         if: always() && (steps.portal_stack.outcome == 'success' || steps.portal_stack.outcome == 'failure' || steps.portal_stack.outcome == 'cancelled')
         run: python scripts/calendar-development.py stop
@@ -556,11 +564,11 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install pinned service and verification dependencies
-        run: python -m pip install -r services/gateway/requirements.lock -r services/people/requirements.lock -r services/project-work/requirements.lock -r tests/account_entry/requirements.lock pip-audit==2.10.1
+        run: python -m pip install -r services/gateway/requirements.lock -r services/people/requirements.lock -r services/project-work/requirements.lock -r services/jobs/requirements.lock -r tests/account_entry/requirements.lock pip-audit==2.10.1
       - name: Verify backend lint and formatting
         run: |
-          python -m ruff check services packages/security tests/account_entry tests/working_calendar tests/projects --select E,F,I --line-length 100
-          python -m ruff format --check services packages/security tests/account_entry tests/working_calendar tests/projects --line-length 100
+          python -m ruff check services packages/security tests/account_entry tests/working_calendar tests/projects tests/reporting --select E,F,I --line-length 100
+          python -m ruff format --check services packages/security tests/account_entry tests/working_calendar tests/projects tests/reporting --line-length 100
       - name: Verify account authorization, schema and migration source
         run: |
           python scripts/run-s2-source-checks.py
@@ -578,9 +586,11 @@ jobs:
           python scripts/run-s17-source-checks.py
           python scripts/run-s18-source-checks.py
           python scripts/run-s19-source-checks.py
+          python scripts/run-s20-source-checks.py
       - name: Audit new service dependency locks
         run: |
           pip-audit --no-deps --disable-pip -r services/gateway/requirements.lock
+          pip-audit --no-deps --disable-pip -r services/jobs/requirements.lock
           pip-audit --no-deps --disable-pip -r services/people/requirements.lock
           pip-audit --no-deps --disable-pip -r services/project-work/requirements.lock
           pip-audit --no-deps --disable-pip -r services/notifications/requirements.lock

@@ -1,0 +1,57 @@
+fragment ReportJobFields on ReportJob {
+  id
+  kind
+  projectId
+  state
+  failureCode
+  createdAt
+  completedAt
+  expiresAt
+  rowCount
+  title
+}
+query RoleReport($kind: String!, $projectId: ID) {
+  roleReport(kind: $kind, projectId: $projectId) {
+    title
+    scope
+    generatedAt
+    note
+    totalRows
+    columns
+    metrics {
+      label
+      value
+    }
+    distribution {
+      label
+      value
+    }
+    trend {
+      label
+      value
+    }
+    rows {
+      key
+      cells
+    }
+  }
+}
+query MyReportJobs($page: Int!) {
+  reportJobs(page: $page) {
+    items {
+      ...ReportJobFields
+    }
+    hasMore
+  }
+}
+mutation QueueReport($input: RequestReport!) {
+  requestReport(input: $input) {
+    ...ReportJobFields
+  }
+}
+query DownloadReport($id: ID!) {
+  reportDownload(id: $id) {
+    csv
+    filename
+  }
+}

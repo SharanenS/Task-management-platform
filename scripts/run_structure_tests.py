@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MINIMUM_TESTS = 47
+MINIMUM_TESTS = 48
 
 
 def main() -> int:
